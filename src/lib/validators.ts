@@ -138,6 +138,14 @@ export const saleSchema = z.object({
 });
 
 export const invoiceSchema = z.object({
+  invoiceNo: z
+    .string()
+    .trim()
+    .max(64, { message: 'validation.invoiceNo' satisfies TranslationKey }),
+  parcelId: z
+    .string()
+    .trim()
+    .max(64, { message: 'validation.parcelId' satisfies TranslationKey }),
   customerName: z
     .string()
     .trim()
