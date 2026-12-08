@@ -39,6 +39,7 @@ export interface InvoiceRecord {
   id: string;
   ownerId: string;
   invoiceNo: string;
+  parcelId: string;
   customerName: string;
   phone: string;
   city: string;
