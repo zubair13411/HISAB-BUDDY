@@ -34,6 +34,8 @@ import {
 import type { InvoiceRecord } from '../../types';
 
 interface InvoiceFormState {
+  invoiceNo: string;
+  parcelId: string;
   customerName: string;
   city: string;
   district: string;
@@ -44,6 +46,8 @@ interface InvoiceFormState {
 }
 
 const EMPTY_FORM: InvoiceFormState = {
+  invoiceNo: '',
+  parcelId: '',
   customerName: '',
   city: '',
   district: '',
@@ -61,6 +65,8 @@ function readDraft(): InvoiceFormState {
     if (!raw) return EMPTY_FORM;
     const parsed = JSON.parse(raw) as Partial<InvoiceFormState>;
     return {
+      invoiceNo: parsed.invoiceNo ?? '',
+      parcelId: parsed.parcelId ?? '',
       customerName: parsed.customerName ?? '',
       city: parsed.city ?? '',
       district: parsed.district ?? '',
@@ -115,6 +121,8 @@ export const InvoicesPage: React.FC = () => {
 
   const isDirty = useMemo(() => {
     return (
+      form.invoiceNo !== initialSnapshot.invoiceNo ||
+      form.parcelId !== initialSnapshot.parcelId ||
       form.customerName !== initialSnapshot.customerName ||
       form.city !== initialSnapshot.city ||
       form.district !== initialSnapshot.district ||
@@ -148,6 +156,8 @@ export const InvoicesPage: React.FC = () => {
 
   const openEditInvoiceModal = (inv: InvoiceRecord) => {
     const prefill: InvoiceFormState = {
+      invoiceNo: inv.invoiceNo ?? '',
+      parcelId: inv.parcelId ?? '',
       customerName: inv.customerName,
       city: inv.city,
       district: inv.district,
@@ -295,17 +305,22 @@ export const InvoicesPage: React.FC = () => {
     if (!target || isDirty) {
       target = await ensureSaved();
       if (!target) return;
-      // Let React render the newly assigned invoiceNo before snapshot
       await new Promise((r) => window.setTimeout(r, 80));
     }
-    await runDownloadOnNode(formReceiptExportRef.current, target.invoiceNo);
+    await runDownloadOnNode(
+      formReceiptExportRef.current,
+      target.invoiceNo || target.parcelId || target.customerName,
+    );
   };
 
   const handleRowDownload = async (inv: InvoiceRecord) => {
     if (exporting) return;
     setRowReceiptTarget(inv);
     await new Promise((r) => window.setTimeout(r, 100));
-    await runDownloadOnNode(rowExportRef.current, inv.invoiceNo);
+    await runDownloadOnNode(
+      rowExportRef.current,
+      inv.invoiceNo || inv.parcelId || inv.customerName,
+    );
   };
 
   const businessName = business?.businessName || t('app.wordmark');
@@ -314,7 +329,8 @@ export const InvoicesPage: React.FC = () => {
     const parsedAmount = parseLocalizedMoney(form.amountToPay);
     return {
       businessName,
-      invoiceNo: activeInvoice?.invoiceNo ?? '',
+      invoiceNo: form.invoiceNo.trim(),
+      parcelId: form.parcelId.trim(),
       date: activeInvoice?.createdAt ?? new Date(),
       customerName: form.customerName.trim(),
       phone: form.phone.trim(),
@@ -330,7 +346,7 @@ export const InvoicesPage: React.FC = () => {
     const needle = toAsciiDigits(deferredSearch).trim().toLowerCase();
     if (!needle) return invoices;
     return invoices.filter((inv) => {
-      const hay = `${inv.invoiceNo} ${inv.customerName} ${inv.phone}`.toLowerCase();
+      const hay = `${inv.invoiceNo} ${inv.parcelId} ${inv.customerName} ${inv.phone}`.toLowerCase();
       return hay.includes(needle);
     });
   }, [invoices, deferredSearch]);
@@ -416,8 +432,13 @@ export const InvoicesPage: React.FC = () => {
                       key={inv.id}
                       className="group odd:bg-card even:bg-page hover:bg-soft transition-colors"
                     >
-                      <td className="py-3.5 px-4 font-bold tabular-nums text-text whitespace-nowrap">
-                        <div>{inv.invoiceNo}</div>
+                      <td className="py-3.5 px-4 font-bold tabular-nums text-text max-w-[200px]">
+                        <div className="break-all">{inv.invoiceNo || '—'}</div>
+                        {inv.parcelId && (
+                          <div className="font-normal text-text-muted break-all mt-0.5">
+                            {t('receipt.parcelId')}: {inv.parcelId}
+                          </div>
+                        )}
                         {inv.revision > 1 && (
                           <span className="inline-block mt-1 rounded-[6px] bg-french-beige text-black px-2 py-0.5 font-bold">
                             {t('app.edited')}
@@ -457,7 +478,7 @@ export const InvoicesPage: React.FC = () => {
                           <Button
                             variant="ghost"
                             onClick={() => triggerPrintNode(inv)}
-                            aria-label={`${t('app.print')} ${inv.invoiceNo}`}
+                            aria-label={`${t('app.print')} ${inv.invoiceNo || inv.parcelId || inv.customerName}`}
                             className="px-3 min-h-[38px]"
                           >
                             <Printer className="w-4 h-4" strokeWidth={1.5} />
@@ -467,7 +488,7 @@ export const InvoicesPage: React.FC = () => {
                             variant="ghost"
                             onClick={() => void handleRowDownload(inv)}
                             disabled={exporting}
-                            aria-label={`${t('app.download')} ${inv.invoiceNo}`}
+                            aria-label={`${t('app.download')} ${inv.invoiceNo || inv.parcelId || inv.customerName}`}
                             className="px-3 min-h-[38px]"
                           >
                             <Download className="w-4 h-4" strokeWidth={1.5} />
@@ -476,7 +497,7 @@ export const InvoicesPage: React.FC = () => {
                           <Button
                             variant="ghost"
                             onClick={() => setHistoryInvoiceId(inv.id)}
-                            aria-label={`${t('app.viewHistory')} ${inv.invoiceNo}`}
+                            aria-label={`${t('app.viewHistory')} ${inv.invoiceNo || inv.parcelId || inv.customerName}`}
                             className="px-3 min-h-[38px]"
                           >
                             <History className="w-4 h-4" strokeWidth={1.5} />
@@ -512,13 +533,20 @@ export const InvoicesPage: React.FC = () => {
                 className="rounded-[16px] bg-card border border-line p-4 shadow-card space-y-3"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="font-bold tabular-nums text-text">{inv.invoiceNo}</div>
+                  <div className="min-w-0">
+                    <div className="font-bold tabular-nums text-text break-all">
+                      {inv.invoiceNo || '—'}
+                    </div>
+                    {inv.parcelId && (
+                      <div className="text-text-muted break-all">
+                        {t('receipt.parcelId')}: {inv.parcelId}
+                      </div>
+                    )}
                     <div className="text-text-muted tabular-nums">
                       {formatDateTime(inv.createdAt, lang)}
                     </div>
                   </div>
-                  <div className="font-bold tabular-nums text-text">
+                  <div className="font-bold tabular-nums text-text shrink-0">
                     {formatMoney(inv.amountToPay, lang)}
                   </div>
                 </div>
@@ -582,6 +610,42 @@ export const InvoicesPage: React.FC = () => {
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <form onSubmit={handleSaveOnly} noValidate className="lg:col-span-7 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field
+                id="inv-invoice-no"
+                label={t('invoices.invoiceNo')}
+                hint={t('invoices.invoiceNoHint')}
+                error={errors.invoiceNo ? t(errors.invoiceNo) : undefined}
+              >
+                <Input
+                  id="inv-invoice-no"
+                  type="text"
+                  maxLength={64}
+                  value={form.invoiceNo}
+                  onChange={(e) => setForm((f) => ({ ...f, invoiceNo: e.target.value }))}
+                  onBlur={() => validateField('invoiceNo')}
+                  hasError={Boolean(errors.invoiceNo)}
+                />
+              </Field>
+
+              <Field
+                id="inv-parcel-id"
+                label={t('invoices.parcelId')}
+                hint={t('invoices.parcelIdHint')}
+                error={errors.parcelId ? t(errors.parcelId) : undefined}
+              >
+                <Input
+                  id="inv-parcel-id"
+                  type="text"
+                  maxLength={64}
+                  value={form.parcelId}
+                  onChange={(e) => setForm((f) => ({ ...f, parcelId: e.target.value }))}
+                  onBlur={() => validateField('parcelId')}
+                  hasError={Boolean(errors.parcelId)}
+                />
+              </Field>
+            </div>
+
             <Field
               id="inv-customer"
               label={t('invoices.customerName')}
@@ -739,7 +803,11 @@ export const InvoicesPage: React.FC = () => {
       <Modal
         open={Boolean(viewInvoice)}
         onClose={() => setViewInvoice(null)}
-        title={viewInvoice?.invoiceNo ?? t('receipt.invoice')}
+        title={
+          viewInvoice
+            ? viewInvoice.invoiceNo || viewInvoice.parcelId || t('receipt.invoice')
+            : t('receipt.invoice')
+        }
       >
         {viewInvoice && (
           <div className="space-y-4">
@@ -748,6 +816,7 @@ export const InvoicesPage: React.FC = () => {
               data={{
                 businessName,
                 invoiceNo: viewInvoice.invoiceNo,
+                parcelId: viewInvoice.parcelId,
                 date: viewInvoice.createdAt,
                 customerName: viewInvoice.customerName,
                 phone: viewInvoice.phone,
@@ -778,7 +847,10 @@ export const InvoicesPage: React.FC = () => {
                 variant="primary"
                 loading={exporting}
                 onClick={() =>
-                  void runDownloadOnNode(viewReceiptExportRef.current, viewInvoice.invoiceNo)
+                  void runDownloadOnNode(
+                    viewReceiptExportRef.current,
+                    viewInvoice.invoiceNo || viewInvoice.parcelId || viewInvoice.customerName,
+                  )
                 }
               >
                 <Download className="w-4 h-4" strokeWidth={1.5} />
@@ -845,6 +917,7 @@ export const InvoicesPage: React.FC = () => {
             data={{
               businessName,
               invoiceNo: printSource.invoiceNo,
+              parcelId: printSource.parcelId,
               date: printSource.createdAt,
               customerName: printSource.customerName,
               phone: printSource.phone,
