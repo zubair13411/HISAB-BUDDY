@@ -1,0 +1,6 @@
+{
+  "name": "HISAB BUDDY",
+  "description": "A calm, bilingual (Bangla + English) business ledger for online sellers in Bangladesh.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

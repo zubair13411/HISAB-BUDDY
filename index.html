@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>HISAB BUDDY</title>
+    <meta name="description" content="A friend who keeps your business accounts honest." />
+    <meta property="og:title" content="HISAB BUDDY" />
+    <meta property="og:description" content="A friend who keeps your business accounts honest." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="HISAB BUDDY" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin />
+    <style>
+      html, body {
+        margin: 0;
+        background-color: #F0E9E2;
+        color: #0B0B0B;
+        font-family: 'Comic Sans MS', 'Comic Sans', 'Comic Neue', sans-serif;
+        font-size: 15px;
+      }
+      #hisab-boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background-color: #000000;
+        color: #CDB49E;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        transition: opacity 0.18s ease-out;
+      }
+      #hisab-boot-splash.hisab-splash-hide {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .hisab-boot-wordmark {
+        font-family: 'Comic Sans MS', 'Comic Sans', 'Comic Neue', sans-serif;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.24em;
+        color: #CDB49E;
+      }
+      .hisab-boot-rule {
+        width: 96px;
+        height: 2px;
+        background-color: rgba(205, 180, 158, 0.22);
+        overflow: hidden;
+        border-radius: 9999px;
+      }
+      .hisab-boot-rule::after {
+        content: "";
+        display: block;
+        width: 44px;
+        height: 100%;
+        background-color: #AD7D56;
+        animation: hisab-boot-slide 1.1s ease-in-out infinite alternate;
+      }
+      @keyframes hisab-boot-slide {
+        from { transform: translateX(-8px); }
+        to { transform: translateX(60px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .hisab-boot-rule::after {
+          animation: none;
+          width: 96px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="hisab-boot-splash" aria-hidden="true">
+      <div class="hisab-boot-wordmark">HISAB BUDDY</div>
+      <div class="hisab-boot-rule"></div>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

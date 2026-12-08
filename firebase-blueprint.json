@@ -1,0 +1,126 @@
+{
+  "entities": {
+    "Business": {
+      "title": "Business",
+      "description": "Private business profile owned by a single authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "ownerName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 120 },
+        "preferredLanguage": { "type": "string", "enum": ["en", "bn"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessName", "ownerName", "email", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Immutable-delete sale record under a business.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "platform": { "type": "string", "enum": ["tiktok", "facebook", "website", "instagram", "whatsapp"] },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 16, "pattern": "^\\+?[0-9]{7,15}$" },
+        "address": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "productName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "sellingPrice": { "type": "number" },
+        "profit": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "revision": { "type": "integer" }
+      },
+      "required": ["ownerId", "platform", "customerName", "phone", "address", "productName", "sellingPrice", "profit", "createdAt", "updatedAt", "revision"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Customer invoice record under a business.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoiceNo": { "type": "string", "minLength": 10, "maxLength": 32, "pattern": "^INV-[0-9]{6}-[A-Z0-9]{4}$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 16, "pattern": "^\\+?[0-9]{7,15}$" },
+        "city": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "district": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "thana": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "fullAddress": { "type": "string", "minLength": 5, "maxLength": 300 },
+        "amountToPay": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "revision": { "type": "integer" }
+      },
+      "required": ["ownerId", "invoiceNo", "customerName", "phone", "city", "district", "thana", "fullAddress", "amountToPay", "createdAt", "updatedAt", "revision"]
+    },
+    "ReturnRecord": {
+      "title": "ReturnRecord",
+      "description": "Product return record deducted from revenue and profit.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 16, "pattern": "^\\+?[0-9]{7,15}$" },
+        "productAmount": { "type": "number" },
+        "profitLost": { "type": "number" },
+        "reason": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "linkedSaleId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "revision": { "type": "integer" }
+      },
+      "required": ["ownerId", "productName", "customerName", "phone", "productAmount", "profitLost", "reason", "createdAt", "updatedAt", "revision"]
+    },
+    "HistoryEntry": {
+      "title": "HistoryEntry",
+      "description": "Immutable audit history record created atomically on edits.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "editorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "editedAt": { "type": "string", "format": "date-time" },
+        "revisionFrom": { "type": "integer" },
+        "before": { "type": "object" },
+        "after": { "type": "object" },
+        "changedFields": { "type": "array" }
+      },
+      "required": ["ownerId", "editorUid", "editedAt", "revisionFrom", "before", "after", "changedFields"]
+    }
+  },
+  "firestore": {
+    "/businesses/{uid}": {
+      "schema": { "$ref": "#/entities/Business" },
+      "description": "Private business profile for each user."
+    },
+    "/businesses/{uid}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/HistoryEntry" },
+      "description": "Edit history for business profile."
+    },
+    "/businesses/{uid}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "Sales belonging to the business."
+    },
+    "/businesses/{uid}/sales/{saleId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/HistoryEntry" },
+      "description": "Edit history for a sale."
+    },
+    "/businesses/{uid}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Invoices belonging to the business."
+    },
+    "/businesses/{uid}/invoices/{invoiceId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/HistoryEntry" },
+      "description": "Edit history for an invoice."
+    },
+    "/businesses/{uid}/returns/{returnId}": {
+      "schema": { "$ref": "#/entities/ReturnRecord" },
+      "description": "Returns belonging to the business."
+    },
+    "/businesses/{uid}/returns/{returnId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/HistoryEntry" },
+      "description": "Edit history for a return."
+    }
+  }
+}

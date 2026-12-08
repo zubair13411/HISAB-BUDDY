@@ -1,0 +1,324 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default deny everything not explicitly allowed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidPhone(val) {
+      return val is string && val.size() >= 7 && val.size() <= 16 && val.matches('^\\+?[0-9]{7,15}$');
+    }
+
+    function isValidMoney(val, allowNegative) {
+      return (val is int || val is float)
+        && val <= 99999999
+        && (allowNegative ? val >= -99999999 : val >= 0);
+    }
+
+    function isValidPlatform(val) {
+      return val in ['tiktok', 'facebook', 'website', 'instagram', 'whatsapp'];
+    }
+
+    function isValidLanguage(val) {
+      return val in ['en', 'bn'];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidBusiness(data, uid) {
+      return data.keys().hasAll([
+          'ownerId', 'businessName', 'ownerName', 'email', 'preferredLanguage', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'businessName', 'ownerName', 'email', 'preferredLanguage', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == uid
+        && isValidId(data.ownerId)
+        && isBoundedString(data.businessName, 2, 80)
+        && isBoundedString(data.ownerName, 2, 60)
+        && isBoundedString(data.email, 3, 120)
+        && isValidLanguage(data.preferredLanguage)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSale(data, uid) {
+      return data.keys().hasAll([
+          'ownerId', 'platform', 'customerName', 'phone', 'address', 'productName', 'sellingPrice', 'profit', 'createdAt', 'updatedAt', 'revision'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'platform', 'customerName', 'phone', 'address', 'productName', 'sellingPrice', 'profit', 'createdAt', 'updatedAt', 'revision'
+        ])
+        && data.ownerId == uid
+        && isValidId(data.ownerId)
+        && isValidPlatform(data.platform)
+        && isBoundedString(data.customerName, 2, 80)
+        && isValidPhone(data.phone)
+        && isBoundedString(data.address, 5, 300)
+        && isBoundedString(data.productName, 2, 120)
+        && isValidMoney(data.sellingPrice, false)
+        && isValidMoney(data.profit, true)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.revision is int
+        && data.revision >= 1;
+    }
+
+    function isValidInvoice(data, uid) {
+      return data.keys().hasAll([
+          'ownerId', 'invoiceNo', 'customerName', 'phone', 'city', 'district', 'thana', 'fullAddress', 'amountToPay', 'createdAt', 'updatedAt', 'revision'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'invoiceNo', 'customerName', 'phone', 'city', 'district', 'thana', 'fullAddress', 'amountToPay', 'createdAt', 'updatedAt', 'revision'
+        ])
+        && data.ownerId == uid
+        && isValidId(data.ownerId)
+        && data.invoiceNo is string
+        && data.invoiceNo.size() >= 10
+        && data.invoiceNo.size() <= 32
+        && data.invoiceNo.matches('^INV-[0-9]{6}-[A-Z0-9]{4}$')
+        && isBoundedString(data.customerName, 2, 80)
+        && isValidPhone(data.phone)
+        && isBoundedString(data.city, 2, 60)
+        && isBoundedString(data.district, 2, 60)
+        && isBoundedString(data.thana, 2, 60)
+        && isBoundedString(data.fullAddress, 5, 300)
+        && isValidMoney(data.amountToPay, false)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.revision is int
+        && data.revision >= 1;
+    }
+
+    function isValidReturn(data, uid) {
+      return data.keys().hasAll([
+          'ownerId', 'productName', 'customerName', 'phone', 'productAmount', 'profitLost', 'reason', 'createdAt', 'updatedAt', 'revision'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'productName', 'customerName', 'phone', 'productAmount', 'profitLost', 'reason', 'linkedSaleId', 'createdAt', 'updatedAt', 'revision'
+        ])
+        && data.ownerId == uid
+        && isValidId(data.ownerId)
+        && isBoundedString(data.productName, 2, 120)
+        && isBoundedString(data.customerName, 2, 80)
+        && isValidPhone(data.phone)
+        && isValidMoney(data.productAmount, false)
+        && isValidMoney(data.profitLost, true)
+        && isBoundedString(data.reason, 5, 1000)
+        && (!('linkedSaleId' in data) || isValidId(data.linkedSaleId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.revision is int
+        && data.revision >= 1;
+    }
+
+    function isValidHistory(data, uid) {
+      return data.keys().hasAll([
+          'ownerId', 'editorUid', 'editedAt', 'revisionFrom', 'before', 'after', 'changedFields'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'editorUid', 'editedAt', 'revisionFrom', 'before', 'after', 'changedFields'
+        ])
+        && data.ownerId == uid
+        && data.editorUid == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidId(data.editorUid)
+        && data.editedAt is timestamp
+        && data.revisionFrom is int
+        && data.revisionFrom >= 0
+        && data.before is map
+        && data.after is map
+        && data.changedFields is list
+        && data.changedFields.size() >= 1
+        && data.changedFields.size() <= 20
+        && data.changedFields[0] is string;
+    }
+
+    // --- Business Document ---
+    match /businesses/{uid} {
+      allow get: if isOwner(uid) && isValidId(uid);
+      allow list: if false;
+
+      allow create: if isOwner(uid)
+        && isValidId(uid)
+        && isValidBusiness(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(uid)
+        && isValidId(uid)
+        && isValidBusiness(incoming(), uid)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().email == existing().email
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['preferredLanguage', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'ownerName', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['businessName', 'ownerName', 'preferredLanguage', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      // Business Profile History (create-only)
+      match /history/{historyId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(historyId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(uid) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(uid)
+          && isValidId(uid)
+          && isValidId(historyId)
+          && isValidHistory(incoming(), uid)
+          && incoming().editedAt == request.time;
+        allow update, delete: if false;
+      }
+
+      // Sales Collection
+      match /sales/{saleId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(saleId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(uid) && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(uid)
+          && isValidId(uid)
+          && isValidId(saleId)
+          && isValidSale(incoming(), uid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && incoming().revision == 1;
+
+        allow update: if isOwner(uid)
+          && isValidId(uid)
+          && isValidId(saleId)
+          && isValidSale(incoming(), uid)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().revision == existing().revision + 1
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'platform', 'customerName', 'phone', 'address', 'productName', 'sellingPrice', 'profit', 'updatedAt', 'revision'
+          ]);
+
+        allow delete: if false;
+
+        match /history/{historyId} {
+          allow get: if isOwner(uid) && isValidId(uid) && isValidId(saleId) && isValidId(historyId) && existing().ownerId == request.auth.uid;
+          allow list: if isOwner(uid) && existing().ownerId == request.auth.uid;
+          allow create: if isOwner(uid)
+            && isValidId(uid)
+            && isValidId(saleId)
+            && isValidId(historyId)
+            && isValidHistory(incoming(), uid)
+            && incoming().editedAt == request.time;
+          allow update, delete: if false;
+        }
+      }
+
+      // Invoices Collection
+      match /invoices/{invoiceId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(invoiceId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(uid) && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(uid)
+          && isValidId(uid)
+          && isValidId(invoiceId)
+          && isValidInvoice(incoming(), uid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && incoming().revision == 1;
+
+        allow update: if isOwner(uid)
+          && isValidId(uid)
+          && isValidId(invoiceId)
+          && isValidInvoice(incoming(), uid)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().invoiceNo == existing().invoiceNo
+          && incoming().updatedAt == request.time
+          && incoming().revision == existing().revision + 1
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'customerName', 'phone', 'city', 'district', 'thana', 'fullAddress', 'amountToPay', 'updatedAt', 'revision'
+          ]);
+
+        allow delete: if false;
+
+        match /history/{historyId} {
+          allow get: if isOwner(uid) && isValidId(uid) && isValidId(invoiceId) && isValidId(historyId) && existing().ownerId == request.auth.uid;
+          allow list: if isOwner(uid) && existing().ownerId == request.auth.uid;
+          allow create: if isOwner(uid)
+            && isValidId(uid)
+            && isValidId(invoiceId)
+            && isValidId(historyId)
+            && isValidHistory(incoming(), uid)
+            && incoming().editedAt == request.time;
+          allow update, delete: if false;
+        }
+      }
+
+      // Returns Collection
+      match /returns/{returnId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(returnId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(uid) && existing().ownerId == request.auth.uid;
+
+        allow create: if isOwner(uid)
+          && isValidId(uid)
+          && isValidId(returnId)
+          && isValidReturn(incoming(), uid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && incoming().revision == 1;
+
+        allow update: if isOwner(uid)
+          && isValidId(uid)
+          && isValidId(returnId)
+          && isValidReturn(incoming(), uid)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().revision == existing().revision + 1
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'productName', 'customerName', 'phone', 'productAmount', 'profitLost', 'reason', 'linkedSaleId', 'updatedAt', 'revision'
+          ]);
+
+        allow delete: if false;
+
+        match /history/{historyId} {
+          allow get: if isOwner(uid) && isValidId(uid) && isValidId(returnId) && isValidId(historyId) && existing().ownerId == request.auth.uid;
+          allow list: if isOwner(uid) && existing().ownerId == request.auth.uid;
+          allow create: if isOwner(uid)
+            && isValidId(uid)
+            && isValidId(returnId)
+            && isValidId(historyId)
+            && isValidHistory(incoming(), uid)
+            && incoming().editedAt == request.time;
+          allow update, delete: if false;
+        }
+      }
+    }
+  }
+}

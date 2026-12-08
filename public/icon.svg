@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" fill="#000000" />
+  <rect
+    x="56"
+    y="56"
+    width="400"
+    height="400"
+    rx="88"
+    stroke="#AD7D56"
+    stroke-opacity="0.28"
+    stroke-width="6"
+  />
+  <!-- HB monogram in Rodeo Dust (#CDB49E) centered safely for maskable icons -->
+  <path
+    d="M144 166V346M238 166V346M144 256H238"
+    stroke="#CDB49E"
+    stroke-width="30"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M286 166V346M286 166H338C362.301 166 382 184.58 382 207.5C382 230.42 362.301 249 338 249H286M286 249H346C372.51 249 394 270.043 394 296C394 321.957 372.51 346 346 346H286"
+    stroke="#CDB49E"
+    stroke-width="28"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Thin French Beige (#AD7D56) ledger swash -->
+  <path
+    d="M124 388C204 366 310 366 388 386"
+    stroke="#AD7D56"
+    stroke-width="14"
+    stroke-linecap="round"
+  />
+</svg>
