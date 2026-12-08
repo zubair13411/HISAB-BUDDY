@@ -8,7 +8,6 @@ import {
 } from '../constants';
 import { getDb, handleFirestoreError, OperationType } from '../lib/firebase';
 import { editWithHistory } from '../lib/history';
-import { generateInvoiceNo } from '../lib/ids';
 import type {
   InvoiceRecord,
   Platform,
@@ -29,6 +28,8 @@ export interface SaleInput {
 }
 
 export interface InvoiceInput {
+  invoiceNo: string;
+  parcelId: string;
   customerName: string;
   phone: string;
   city: string;
@@ -197,6 +198,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
                   id: d.id,
                   ownerId: String(data.ownerId ?? uid),
                   invoiceNo: String(data.invoiceNo ?? ''),
+                  parcelId: String(data.parcelId ?? ''),
                   customerName: String(data.customerName ?? ''),
                   phone: String(data.phone ?? ''),
                   city: String(data.city ?? ''),
@@ -340,11 +342,13 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const invoicesPath = `${COLLECTION_BUSINESSES}/${uid}/${SUBCOLLECTION_INVOICES}`;
       const ref = doc(collection(db, invoicesPath));
       const now = new Date();
-      const invoiceNo = generateInvoiceNo(now);
+      const invoiceNo = input.invoiceNo.trim();
+      const parcelId = input.parcelId.trim();
       try {
         await setDoc(ref, {
           ownerId: uid,
           invoiceNo,
+          parcelId,
           customerName: input.customerName,
           phone: input.phone,
           city: input.city,
@@ -360,6 +364,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           id: ref.id,
           ownerId: uid,
           invoiceNo,
+          parcelId,
           customerName: input.customerName,
           phone: input.phone,
           city: input.city,
@@ -389,6 +394,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         editorUid: uid,
         revisionFrom: existing.revision,
         before: {
+          invoiceNo: existing.invoiceNo ?? '',
+          parcelId: existing.parcelId ?? '',
           customerName: existing.customerName,
           phone: existing.phone,
           city: existing.city,
@@ -398,6 +405,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           amountToPay: existing.amountToPay,
         },
         changes: {
+          invoiceNo: input.invoiceNo.trim(),
+          parcelId: input.parcelId.trim(),
           customerName: input.customerName,
           phone: input.phone,
           city: input.city,
