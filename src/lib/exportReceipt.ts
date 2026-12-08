@@ -38,9 +38,16 @@ export async function exportReceiptPng(
   const link = document.createElement('a');
   const supportsDownload = 'download' in link && !isIos;
 
+  const safeBase = fileName
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+  const safeFileName = safeBase || 'hisab-buddy-invoice';
+
   if (supportsDownload) {
     link.href = dataUrl;
-    link.download = `${fileName}.png`;
+    link.download = `${safeFileName}.png`;
     link.rel = 'noopener noreferrer';
     document.body.appendChild(link);
     link.click();
