@@ -4,7 +4,8 @@ import { useT } from '../i18n/LanguageProvider';
 
 export interface ReceiptData {
   businessName: string;
-  invoiceNo: string;
+  invoiceNo?: string;
+  parcelId?: string;
   date: Date;
   customerName: string;
   phone: string;
@@ -86,12 +87,22 @@ export const Receipt: React.FC<ReceiptProps> = ({ data, exportRef, printId }) =>
           </div>
 
           <div className="space-y-1.5 pb-3 border-b border-dashed border-black">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className="text-text-muted shrink-0">{t('receipt.invoiceNo')}</span>
-              <span className="font-bold tabular-nums text-right break-all">
-                {data.invoiceNo || t('receipt.draftNo')}
-              </span>
-            </div>
+            {data.invoiceNo?.trim() ? (
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-text-muted shrink-0">{t('receipt.invoiceNo')}</span>
+                <span className="font-bold tabular-nums text-right break-all">
+                  {data.invoiceNo.trim()}
+                </span>
+              </div>
+            ) : null}
+            {data.parcelId?.trim() ? (
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-text-muted shrink-0">{t('receipt.parcelId')}</span>
+                <span className="font-bold tabular-nums text-right break-all">
+                  {data.parcelId.trim()}
+                </span>
+              </div>
+            ) : null}
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-text-muted shrink-0">{t('receipt.date')}</span>
               <span className="tabular-nums text-right">{formatDate(data.date, lang)}</span>
