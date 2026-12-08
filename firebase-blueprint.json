@@ -40,7 +40,8 @@
       "type": "object",
       "properties": {
         "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "invoiceNo": { "type": "string", "minLength": 10, "maxLength": 32, "pattern": "^INV-[0-9]{6}-[A-Z0-9]{4}$" },
+        "invoiceNo": { "type": "string", "minLength": 0, "maxLength": 64 },
+        "parcelId": { "type": "string", "minLength": 0, "maxLength": 64 },
         "customerName": { "type": "string", "minLength": 2, "maxLength": 80 },
         "phone": { "type": "string", "minLength": 7, "maxLength": 16, "pattern": "^\\+?[0-9]{7,15}$" },
         "city": { "type": "string", "minLength": 2, "maxLength": 60 },
@@ -52,7 +53,7 @@
         "updatedAt": { "type": "string", "format": "date-time" },
         "revision": { "type": "integer" }
       },
-      "required": ["ownerId", "invoiceNo", "customerName", "phone", "city", "district", "thana", "fullAddress", "amountToPay", "createdAt", "updatedAt", "revision"]
+      "required": ["ownerId", "customerName", "phone", "city", "district", "thana", "fullAddress", "amountToPay", "createdAt", "updatedAt", "revision"]
     },
     "ReturnRecord": {
       "title": "ReturnRecord",
