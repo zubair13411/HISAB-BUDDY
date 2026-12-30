@@ -15,6 +15,7 @@ import type {
   SaleRecord,
   SyncState,
 } from '../types';
+import { PREVIEW_INVOICES, PREVIEW_RETURNS, PREVIEW_SALES } from './previewData';
 import { deriveSyncState, useOnlineStatus } from './useSyncStatus';
 
 export interface SaleInput {
@@ -55,6 +56,7 @@ interface DataContextValue {
   returns: ReturnRecord[];
   loading: boolean;
   error: string | null;
+  isPreview: boolean;
   syncState: SyncState;
   isOnline: boolean;
   hasPendingWrites: boolean;
@@ -104,9 +106,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     if (!authReady) return;
     if (!uid) {
-      setSales([]);
-      setInvoices([]);
-      setReturns([]);
+      setSales(PREVIEW_SALES);
+      setInvoices(PREVIEW_INVOICES);
+      setReturns(PREVIEW_RETURNS);
       setSalesLoaded(true);
       setInvoicesLoaded(true);
       setReturnsLoaded(true);
@@ -495,6 +497,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const hasPendingWrites = salesPending || invoicesPending || returnsPending;
   const syncState = deriveSyncState(isOnline, hasPendingWrites);
+  const isPreview = authReady && !uid;
   const loading = Boolean(uid) && (!salesLoaded || !invoicesLoaded || !returnsLoaded);
 
   const value = useMemo<DataContextValue>(
@@ -504,6 +507,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       returns,
       loading,
       error,
+      isPreview,
       syncState,
       isOnline,
       hasPendingWrites,
@@ -520,6 +524,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       returns,
       loading,
       error,
+      isPreview,
       syncState,
       isOnline,
       hasPendingWrites,

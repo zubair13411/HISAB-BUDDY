@@ -1,7 +1,7 @@
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
+import { m, useReducedMotion } from 'framer-motion';
 import { CloudOff, History, Mail, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import {
   COLLECTION_BUSINESSES,
@@ -34,10 +34,11 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     refreshVerificationState,
     updateAccountDetails,
   } = useAuth();
-  const { isOnline } = useData();
+  const { isOnline, isPreview } = useData();
   const { showToast } = useToast();
   const location = useLocation();
   const shouldReduceMotion = useReducedMotion();
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
 
   const [bannerDismissed, setBannerDismissed] = useState(() => {
     try {
@@ -66,7 +67,15 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   }, [location.pathname]);
 
   useEffect(() => {
-    return scheduleIdlePrefetch(['/dashboard', '/sales', '/invoices', '/returns']);
+    return scheduleIdlePrefetch([
+      '/dashboard',
+      '/sales',
+      '/invoices',
+      '/returns',
+      '/revenue',
+      '/profit',
+      '/purpose',
+    ]);
   }, []);
 
   useEffect(() => {
@@ -175,11 +184,44 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 
   return (
     <div className="min-h-dvh bg-page text-text">
-      <TopBar />
-      <Sidebar onOpenAccount={openAccountModal} onLogout={() => void handleLogoutClick()} />
+      <TopBar desktopCollapsed={desktopCollapsed} />
+      <Sidebar
+        onOpenAccount={openAccountModal}
+        onLogout={() => void handleLogoutClick()}
+        collapsed={desktopCollapsed}
+        onToggleCollapse={() => setDesktopCollapsed((prev) => !prev)}
+      />
 
-      <div className="pl-16 md:pl-[248px] pt-[calc(58px+env(safe-area-inset-top))] pb-[max(32px,env(safe-area-inset-bottom))]">
+      <div
+        className={`pt-[calc(58px+env(safe-area-inset-top))] pb-[max(32px,env(safe-area-inset-bottom))] transition-[padding] duration-200 ${
+          desktopCollapsed ? 'pl-16 md:pl-[72px]' : 'pl-16 md:pl-[248px]'
+        }`}
+      >
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+          {/* Demo mode notice with clear Exit Demo + Create Account actions */}
+          {isPreview && (
+            <div
+              role="status"
+              className="no-print rounded-[12px] bg-card border border-line px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-text-muted"
+            >
+              <span className="min-w-0 break-words">{t('demo.bannerText')}</span>
+              <div className="flex items-center gap-4 shrink-0">
+                <Link
+                  to="/signup"
+                  className="font-bold text-text underline underline-offset-4 hover:text-french-beige transition-colors whitespace-nowrap"
+                >
+                  {t('preview.createAccount')}
+                </Link>
+                <Link
+                  to="/"
+                  className="inline-flex items-center justify-center min-h-[36px] px-3.5 rounded-[10px] bg-black text-text-on-black font-bold hover:bg-french-beige hover:text-black transition-colors whitespace-nowrap"
+                >
+                  {t('demo.exitBtn')}
+                </Link>
+              </div>
+            </div>
+          )}
+
           {/* Offline banner */}
           {!isOnline && (
             <div
@@ -224,22 +266,19 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
             </div>
           )}
 
-          {/* Page transition + smooth language cross-fade */}
+          {/* Fast route transition without remounting on language toggle */}
           <main id="main-content">
-            <AnimatePresence mode="wait">
-              <m.div
-                key={`${location.pathname}-${lang}`}
-                initial={shouldReduceMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={shouldReduceMotion ? { opacity: 1 } : { opacity: 0 }}
-                transition={{
-                  duration: shouldReduceMotion ? 0.01 : 0.2,
-                  ease: [0.16, 1, 0.3, 1],
-                }}
-              >
-                {children}
-              </m.div>
-            </AnimatePresence>
+            <m.div
+              key={location.pathname}
+              initial={shouldReduceMotion ? false : { opacity: 0.92, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: shouldReduceMotion ? 0.01 : 0.12,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+            >
+              {children}
+            </m.div>
           </main>
         </div>
       </div>

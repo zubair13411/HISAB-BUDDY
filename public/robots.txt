@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Allow: /purpose
+Allow: /login
+Allow: /signup
+Allow: /forgot-password
+
+# Replace domain below with your live custom domain if different
+Sitemap: https://hisab-buddy.netlify.app/sitemap.xml

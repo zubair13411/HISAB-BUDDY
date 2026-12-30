@@ -79,7 +79,9 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = ({
 
   return (
     <Modal open={open} onClose={onClose} title={title ?? t('history.title')}>
-      {loading ? (
+      {!ownerId ? (
+        <p className="text-text-muted py-4">{t('preview.historyNote')}</p>
+      ) : loading ? (
         <div className="space-y-3">
           {[1, 2].map((i) => (
             <div key={i} className="h-20 rounded-[12px] bg-soft animate-pulse" />

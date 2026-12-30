@@ -1,6 +1,6 @@
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
 import { useT } from '../../i18n/LanguageProvider';
 
 interface ModalProps {
@@ -9,8 +9,12 @@ interface ModalProps {
   title: string;
   subtitle?: string;
   maxWidthClass?: string;
+  zIndexClass?: string;
   children: React.ReactNode;
 }
+
+const openModalStack: string[] = [];
+let savedBodyOverflow: string | null = null;
 
 export const Modal: React.FC<ModalProps> = ({
   open,
@@ -18,36 +22,51 @@ export const Modal: React.FC<ModalProps> = ({
   title,
   subtitle,
   maxWidthClass = 'md:max-w-xl',
+  zIndexClass = 'z-50',
   children,
 }) => {
   const { t } = useT();
   const shouldReduceMotion = useReducedMotion();
+  const modalId = useId();
+  const titleId = `${modalId}-title`;
 
   useEffect(() => {
     if (!open) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+
+    if (openModalStack.length === 0) {
+      savedBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    openModalStack.push(modalId);
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && openModalStack[openModalStack.length - 1] === modalId) {
+        e.stopPropagation();
         onClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      const idx = openModalStack.lastIndexOf(modalId);
+      if (idx !== -1) {
+        openModalStack.splice(idx, 1);
+      }
+      if (openModalStack.length === 0) {
+        document.body.style.overflow = savedBodyOverflow ?? '';
+        savedBodyOverflow = null;
+      }
     };
-  }, [open, onClose]);
+  }, [open, onClose, modalId]);
 
   return (
     <AnimatePresence>
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-6"
+          className={`fixed inset-0 ${zIndexClass} flex items-end md:items-center justify-center md:p-6`}
           role="dialog"
           aria-modal="true"
-          aria-labelledby="modal-title"
+          aria-labelledby={titleId}
         >
           <m.div
             initial={{ opacity: 0 }}
@@ -72,7 +91,7 @@ export const Modal: React.FC<ModalProps> = ({
           >
             <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-line shrink-0 pt-[max(16px,env(safe-area-inset-top))] md:pt-4">
               <div className="min-w-0">
-                <h2 id="modal-title" className="font-bold text-text">
+                <h2 id={titleId} className="font-bold text-text">
                   {title}
                 </h2>
                 {subtitle && <p className="text-text-muted mt-0.5">{subtitle}</p>}

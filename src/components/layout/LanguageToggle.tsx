@@ -31,14 +31,14 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({ floating = false
     <div
       role="group"
       aria-label={t('lang.groupLabel')}
-      className={`${containerPosition} inline-flex items-center p-1 rounded-full bg-card border border-black shadow-card`}
+      className={`${containerPosition} inline-flex items-center p-0.5 sm:p-1 rounded-full bg-card border border-black shadow-card shrink-0`}
     >
       <button
         type="button"
         aria-pressed={lang === 'bn'}
         aria-label={t('lang.switchToBn')}
         onClick={() => handleSelect('bn')}
-        className={`relative min-h-[36px] px-3.5 py-1 rounded-full whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+        className={`relative min-h-[34px] sm:min-h-[36px] px-2.5 sm:px-3.5 py-1 rounded-full whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-100 ${
           lang === 'bn' ? 'text-text-on-black font-bold' : 'text-text-muted hover:text-text'
         }`}
       >
@@ -48,7 +48,7 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({ floating = false
             transition={
               shouldReduceMotion
                 ? { duration: 0.01 }
-                : { type: 'spring', stiffness: 420, damping: 32 }
+                : { duration: 0.14, ease: [0.22, 1, 0.36, 1] }
             }
             className="absolute inset-0 rounded-full bg-black"
           />
@@ -61,7 +61,7 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({ floating = false
         aria-pressed={lang === 'en'}
         aria-label={t('lang.switchToEn')}
         onClick={() => handleSelect('en')}
-        className={`relative min-h-[36px] px-3.5 py-1 rounded-full whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-150 ${
+        className={`relative min-h-[34px] sm:min-h-[36px] px-2.5 sm:px-3.5 py-1 rounded-full whitespace-nowrap shrink-0 cursor-pointer transition-colors duration-100 ${
           lang === 'en' ? 'text-text-on-black font-bold' : 'text-text-muted hover:text-text'
         }`}
       >
@@ -71,7 +71,7 @@ export const LanguageToggle: React.FC<LanguageToggleProps> = ({ floating = false
             transition={
               shouldReduceMotion
                 ? { duration: 0.01 }
-                : { type: 'spring', stiffness: 420, damping: 32 }
+                : { duration: 0.14, ease: [0.22, 1, 0.36, 1] }
             }
             className="absolute inset-0 rounded-full bg-black"
           />

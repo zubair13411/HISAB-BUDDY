@@ -42,7 +42,13 @@ export const PublicOnlyRoute: React.FC<{ children: React.ReactNode }> = ({ child
 
   if (user) {
     const state = location.state as { from?: string } | null;
-    const target = state?.from && state.from.startsWith('/') ? state.from : '/dashboard';
+    const rawFrom = state?.from;
+    const isSafeRelativePath =
+      typeof rawFrom === 'string' &&
+      rawFrom.startsWith('/') &&
+      !rawFrom.startsWith('//') &&
+      !rawFrom.startsWith('/\\');
+    const target = isSafeRelativePath ? rawFrom : '/dashboard';
     return <Navigate to={target} replace />;
   }
 

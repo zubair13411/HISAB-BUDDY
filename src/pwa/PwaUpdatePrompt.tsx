@@ -13,6 +13,17 @@ export const PwaUpdatePrompt: React.FC = () => {
       return;
     }
 
+    if (import.meta.env.DEV) {
+      void navigator.serviceWorker.getRegistrations().then((regs) => {
+        for (const reg of regs) {
+          if (reg.active?.scriptURL.includes('dev-sw')) {
+            void reg.unregister();
+          }
+        }
+      });
+      return;
+    }
+
     let registrationRef: ServiceWorkerRegistration | undefined;
 
     const triggerUpdateCheck = () => {

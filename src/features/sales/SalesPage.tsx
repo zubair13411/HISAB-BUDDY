@@ -3,6 +3,7 @@ import { ArrowLeft, Globe, History, Instagram, MessageCircle, Music2, Pencil, Pl
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
+import { useGuestGate } from '../../auth/GuestGate';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Field } from '../../components/ui/Field';
@@ -97,6 +98,7 @@ export const SalesPage: React.FC = () => {
   const navigate = useNavigate();
   const { lang, t } = useT();
   const { user } = useAuth();
+  const { ensureSignedIn } = useGuestGate();
   const { sales, loading, addSale, updateSale } = useData();
   const { showToast } = useToast();
   const shouldReduceMotion = useReducedMotion();
@@ -251,6 +253,10 @@ export const SalesPage: React.FC = () => {
     });
     if (!parsed.success) {
       setErrors(extractFieldErrors(parsed.error));
+      return;
+    }
+
+    if (!ensureSignedIn()) {
       return;
     }
 

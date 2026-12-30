@@ -51,12 +51,22 @@ export const ForgotPassword: React.FC = () => {
       <AuthBackdrop />
       <LanguageToggle floating />
 
-      <main className="relative z-10 w-full max-w-md mx-auto">
+      <main className="relative z-10 w-full max-w-md mx-auto space-y-3">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-text-muted hover:text-text transition-colors px-1 min-h-[36px]"
+        >
+          <span aria-hidden="true">←</span>
+          <span>{t('overview.navOverview')}</span>
+        </Link>
         <section className="rounded-[16px] bg-card border border-line p-6 sm:p-7 shadow-card">
           <div className="mb-5 pb-4 border-b border-line text-center space-y-1.5">
-            <div className="font-bold tracking-[0.22em] text-text">
+            <Link
+              to="/"
+              className="font-bold tracking-[0.22em] text-text hover:text-french-beige transition-colors inline-block"
+            >
               {t('app.wordmark')}
-            </div>
+            </Link>
             <p className="text-text-muted">{t('app.tagline')}</p>
           </div>
 

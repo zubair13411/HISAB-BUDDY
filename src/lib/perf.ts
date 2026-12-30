@@ -36,6 +36,7 @@ export function useIsLowEndDevice(): boolean {
 const prefetchedPaths = new Set<string>();
 
 const ROUTE_PREFETCHERS: Record<string, () => Promise<unknown>> = {
+  '/': () => import('../features/landing/LandingPage'),
   '/login': () => import('../auth/Login'),
   '/signup': () => import('../auth/SignUp'),
   '/forgot-password': () => import('../auth/ForgotPassword'),
@@ -65,27 +66,31 @@ export function scheduleIdlePrefetch(paths: string[]): () => void {
   if (nav.connection?.saveData) return () => undefined;
 
   let cancelled = false;
+  const timers: number[] = [];
   const run = () => {
     if (cancelled) return;
     paths.forEach((p, idx) => {
-      window.setTimeout(() => {
+      const id = window.setTimeout(() => {
         if (!cancelled) prefetchRoute(p);
-      }, idx * 180);
+      }, idx * 80);
+      timers.push(id);
     });
   };
 
   if (typeof window.requestIdleCallback === 'function') {
-    const idleId = window.requestIdleCallback(run, { timeout: 2500 });
+    const idleId = window.requestIdleCallback(run, { timeout: 600 });
     return () => {
       cancelled = true;
       window.cancelIdleCallback(idleId);
+      timers.forEach((id) => window.clearTimeout(id));
     };
   }
 
-  const timerId = globalThis.setTimeout(run, 1200);
+  const timerId = window.setTimeout(run, 250);
   return () => {
     cancelled = true;
-    globalThis.clearTimeout(timerId);
+    window.clearTimeout(timerId);
+    timers.forEach((id) => window.clearTimeout(id));
   };
 }
 

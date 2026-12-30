@@ -26,14 +26,8 @@ export function ensureBengaliLoaded(): Promise<TranslationDictionary> {
 }
 
 export function readInitialLanguage(): Language {
-  try {
-    const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (stored === 'bn' || stored === 'en') {
-      return stored;
-    }
-  } catch {
-    // Ignore storage access errors
-  }
+  // Always start in English by default on Overview, Demo, and Real Account.
+  // Users can tap the top-right toggle anytime to switch to Bangla and back.
   return 'en';
 }
 
@@ -77,7 +71,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       let text: string = dict[key] ?? en[key] ?? key;
       if (vars) {
         for (const [k, v] of Object.entries(vars)) {
-          text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
+          text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), () => String(v));
         }
       }
       return text;

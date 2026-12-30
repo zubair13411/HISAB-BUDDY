@@ -1,6 +1,7 @@
 import { Check, History, Link2, Pencil, Plus, X } from 'lucide-react';
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
+import { useGuestGate } from '../../auth/GuestGate';
 import { Button } from '../../components/ui/Button';
 import { Counter } from '../../components/ui/Counter';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -82,6 +83,7 @@ function readDraft(): ReturnFormState {
 export const ReturnsPage: React.FC = () => {
   const { lang, t } = useT();
   const { user } = useAuth();
+  const { ensureSignedIn } = useGuestGate();
   const { sales, returns, loading, addReturn, updateReturn } = useData();
   const { showToast } = useToast();
 
@@ -306,6 +308,10 @@ export const ReturnsPage: React.FC = () => {
     });
     if (!parsed.success) {
       setErrors(extractFieldErrors(parsed.error));
+      return;
+    }
+
+    if (!ensureSignedIn()) {
       return;
     }
 

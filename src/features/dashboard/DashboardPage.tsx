@@ -1,5 +1,5 @@
 import { m, useReducedMotion } from 'framer-motion';
-import { ArrowDown } from 'lucide-react';
+import { ArrowDown, ArrowRight } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
@@ -29,7 +29,7 @@ import { useIsLowEndDevice } from '../../lib/perf';
 export const DashboardPage: React.FC = () => {
   const { lang, t } = useT();
   const { business } = useAuth();
-  const { sales, returns, loading } = useData();
+  const { sales, returns, loading, isPreview } = useData();
   const navigate = useNavigate();
   const shouldReduceMotion = useReducedMotion();
   const isLowEnd = useIsLowEndDevice();
@@ -56,26 +56,69 @@ export const DashboardPage: React.FC = () => {
     [sales, returns, productSort],
   );
 
-  const businessTitle = business?.businessName || t('app.wordmark');
-  const titleChars = useMemo(() => Array.from(businessTitle), [businessTitle]);
+  const heroTitle = isPreview
+    ? t('overview.heroHeadline')
+    : business?.businessName || t('app.wordmark');
+  const isAsciiTitle = /^[\x20-\x7E]*$/.test(heroTitle);
+  const titleWords = useMemo(() => heroTitle.split(' '), [heroTitle]);
+  const titleChars = useMemo(() => Array.from(heroTitle), [heroTitle]);
 
   const hasAnySales = sales.length > 0 || returns.length > 0;
 
+  const scrollToMetrics = () => {
+    const el = document.getElementById('metrics');
+    if (!el) return;
+    el.scrollIntoView({
+      behavior: shouldReduceMotion ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  };
+
   return (
     <div className="space-y-8">
-      {/* 9.1 HERO */}
-      <section className="relative min-h-[340px] sm:min-h-[380px] rounded-[16px] bg-black border border-black shadow-card overflow-hidden flex flex-col justify-between p-6 sm:p-10">
+      {/* 1. HERO */}
+      <section
+        id="overview"
+        className="scroll-mt-24 relative min-h-[360px] sm:min-h-[400px] rounded-[16px] bg-black border border-black shadow-card overflow-hidden flex flex-col justify-between p-6 sm:p-10"
+      >
         <HeroArt />
 
-        <div className="relative z-10 max-w-xl space-y-4">
-          <h1 className="font-bold tracking-[0.04em] text-text-on-black" aria-label={businessTitle}>
+        <div className="relative z-10 max-w-2xl space-y-4">
+          {isPreview && (
+            <div className="text-french-beige font-bold tracking-[0.14em]">
+              {t('app.wordmark')}
+            </div>
+          )}
+
+          <h1
+            className="font-bold tracking-[0.02em] text-text-on-black text-balance"
+            aria-label={heroTitle}
+          >
             {shouldReduceMotion || isLowEnd ? (
-              businessTitle
+              heroTitle
+            ) : isPreview || !isAsciiTitle ? (
+              <span aria-hidden="true" className="inline-flex flex-wrap gap-x-[0.3em]">
+                {titleWords.map((word, idx) => (
+                  <m.span
+                    key={`${heroTitle}-${idx}`}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.34,
+                      delay: Math.min(idx * 0.06, 0.4),
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
+                    className="inline-block"
+                  >
+                    {word}
+                  </m.span>
+                ))}
+              </span>
             ) : (
               <span aria-hidden="true">
                 {titleChars.map((ch, idx) => (
                   <m.span
-                    key={`${businessTitle}-${idx}`}
+                    key={`${heroTitle}-${idx}`}
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{
@@ -92,10 +135,31 @@ export const DashboardPage: React.FC = () => {
             )}
           </h1>
 
-          <p className="text-rodeo-dust">{t('dashboard.greeting')}</p>
+          <p className="text-rodeo-dust leading-relaxed max-w-xl">
+            {isPreview ? t('overview.heroSub') : t('dashboard.greeting')}
+          </p>
 
-          <div className="pt-2 border-t border-rodeo-dust/25">
-            {loading ? (
+          <div className="pt-3 border-t border-rodeo-dust/25">
+            {isPreview ? (
+              <div className="flex flex-wrap items-center gap-4">
+                <Button
+                  variant="secondary"
+                  onClick={() => navigate('/signup')}
+                  className="bg-french-beige border-french-beige text-black hover:bg-rodeo-dust hover:border-rodeo-dust whitespace-nowrap"
+                >
+                  <span>{t('overview.heroPrimaryCta')}</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+                </Button>
+                <button
+                  type="button"
+                  onClick={scrollToMetrics}
+                  className="inline-flex items-center gap-2 text-text-on-black hover:text-french-beige transition-colors whitespace-nowrap cursor-pointer min-h-[44px]"
+                >
+                  <span>{t('overview.heroSecondaryCta')}</span>
+                  <ArrowDown className="w-4 h-4" strokeWidth={1.5} />
+                </button>
+              </div>
+            ) : loading ? (
               <div className="h-6 w-64 rounded-[8px] bg-rodeo-dust/20 animate-pulse" />
             ) : hasAnySales ? (
               <p className="font-bold text-french-beige">
@@ -119,7 +183,11 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="relative z-10 pt-8 flex items-center gap-2 text-rodeo-dust">
+        <button
+          type="button"
+          onClick={scrollToMetrics}
+          className="relative z-10 pt-8 inline-flex items-center gap-2 text-rodeo-dust hover:text-text-on-black transition-colors w-fit cursor-pointer"
+        >
           <m.span
             animate={shouldReduceMotion || isLowEnd ? undefined : { y: [0, 4, 0] }}
             transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
@@ -128,30 +196,33 @@ export const DashboardPage: React.FC = () => {
             <ArrowDown className="w-4 h-4" strokeWidth={1.5} />
           </m.span>
           <span>{t('dashboard.scrollCue')}</span>
-        </div>
+        </button>
       </section>
 
-      {/* 9.2 A) KPI STRIP */}
+      {/* 2. KPI STRIP */}
       <Reveal>
-        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <section
+          id="metrics"
+          className="scroll-mt-24 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"
+        >
           {[
             {
               label: t('dashboard.kpiRevenue'),
               value: totals.netRevenue,
               kind: 'money' as const,
-              caption: undefined,
+              caption: isPreview ? t('preview.badgeLabel') : undefined,
             },
             {
               label: t('dashboard.kpiProfit'),
               value: totals.netProfit,
               kind: 'money' as const,
-              caption: undefined,
+              caption: isPreview ? t('preview.badgeLabel') : undefined,
             },
             {
               label: t('dashboard.kpiSales'),
               value: totals.salesCount,
               kind: 'count' as const,
-              caption: undefined,
+              caption: isPreview ? t('preview.badgeLabel') : undefined,
             },
             {
               label: t('dashboard.kpiReturns'),
@@ -167,10 +238,10 @@ export const DashboardPage: React.FC = () => {
           ].map((kpi) => (
             <div
               key={kpi.label}
-              className="rounded-[16px] bg-card border border-line p-5 shadow-card transition-transform duration-200 hover:-translate-y-0.5"
+              className="group rounded-[16px] bg-card border border-line hover:border-black p-5 shadow-card transition-all duration-200 hover:-translate-y-0.5"
             >
               <div className="text-text-muted">{kpi.label}</div>
-              <div className="mt-2 font-bold text-text">
+              <div className="mt-2 font-bold text-text tabular-nums">
                 {loading ? (
                   <div className="h-6 w-24 rounded-[8px] bg-soft animate-pulse" />
                 ) : (
@@ -185,7 +256,7 @@ export const DashboardPage: React.FC = () => {
         </section>
       </Reveal>
 
-      {/* 9.2 B) REVENUE AND PROFIT OVER TIME */}
+      {/* 3. REVENUE AND PROFIT OVER TIME */}
       <Reveal className="perf-section">
         <section className="rounded-[16px] bg-card border border-line p-5 sm:p-6 shadow-card space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -223,9 +294,9 @@ export const DashboardPage: React.FC = () => {
         </section>
       </Reveal>
 
-      {/* 9.2 C & D) PLATFORM + SALES VS RETURNS */}
-      <div className="perf-section grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Reveal>
+      {/* 4. PLATFORM + SALES VS RETURNS */}
+      <div className="perf-section grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        <Reveal className="h-full">
           <section className="rounded-[16px] bg-card border border-line p-5 sm:p-6 shadow-card space-y-4 h-full">
             <h2 className="font-bold text-text">{t('dashboard.chartPlatformTitle')}</h2>
             {sales.length > 0 ? (
@@ -236,7 +307,7 @@ export const DashboardPage: React.FC = () => {
           </section>
         </Reveal>
 
-        <Reveal delay={0.05}>
+        <Reveal delay={0.05} className="h-full">
           <section className="rounded-[16px] bg-card border border-line p-5 sm:p-6 shadow-card space-y-4 h-full">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-bold text-text">{t('dashboard.chartSalesVsReturnsTitle')}</h2>
@@ -260,7 +331,7 @@ export const DashboardPage: React.FC = () => {
         </Reveal>
       </div>
 
-      {/* 9.2 E & F) BEST CUSTOMERS & BEST-SELLING PRODUCTS (Rodeo Dust Section Band) */}
+      {/* 5. BEST CUSTOMERS & BEST-SELLING PRODUCTS (Rodeo Dust Section Band) */}
       <Reveal className="perf-section">
         <section className="rounded-[16px] bg-rodeo-dust border border-line-strong p-4 sm:p-6 shadow-card">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -298,7 +369,7 @@ export const DashboardPage: React.FC = () => {
                           onClick={() =>
                             setActiveCustomerKey((prev) => (prev === item.key ? null : item.key))
                           }
-                          className="group w-full min-h-[44px] py-2.5 px-3.5 rounded-[12px] bg-card border border-line hover:border-black transition-colors flex flex-wrap items-center justify-between gap-2 text-left cursor-pointer"
+                          className="group w-full min-h-[44px] py-2.5 px-3.5 rounded-[12px] bg-card border border-line hover:border-black transition-all duration-150 flex flex-wrap items-center justify-between gap-2 text-left cursor-pointer"
                         >
                           <span className="flex items-center gap-3 min-w-0">
                             <span className="tabular-nums text-text-muted w-6 shrink-0">
@@ -360,7 +431,7 @@ export const DashboardPage: React.FC = () => {
                           onClick={() =>
                             setActiveProductKey((prev) => (prev === item.key ? null : item.key))
                           }
-                          className="group w-full min-h-[44px] py-2.5 px-3.5 rounded-[12px] bg-card border border-line hover:border-black transition-colors flex flex-wrap items-center justify-between gap-2 text-left cursor-pointer"
+                          className="group w-full min-h-[44px] py-2.5 px-3.5 rounded-[12px] bg-card border border-line hover:border-black transition-all duration-150 flex flex-wrap items-center justify-between gap-2 text-left cursor-pointer"
                         >
                           <span className="flex items-center gap-3 min-w-0">
                             <span className="tabular-nums text-text-muted w-6 shrink-0">

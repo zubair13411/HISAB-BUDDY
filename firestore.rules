@@ -93,17 +93,15 @@ service cloud.firestore {
 
     function isValidInvoice(data, uid) {
       return data.keys().hasAll([
-          'ownerId', 'invoiceNo', 'customerName', 'phone', 'city', 'district', 'thana', 'fullAddress', 'amountToPay', 'createdAt', 'updatedAt', 'revision'
+          'ownerId', 'customerName', 'phone', 'city', 'district', 'thana', 'fullAddress', 'amountToPay', 'createdAt', 'updatedAt', 'revision'
         ])
         && data.keys().hasOnly([
-          'ownerId', 'invoiceNo', 'customerName', 'phone', 'city', 'district', 'thana', 'fullAddress', 'amountToPay', 'createdAt', 'updatedAt', 'revision'
+          'ownerId', 'invoiceNo', 'parcelId', 'customerName', 'phone', 'city', 'district', 'thana', 'fullAddress', 'amountToPay', 'createdAt', 'updatedAt', 'revision'
         ])
         && data.ownerId == uid
         && isValidId(data.ownerId)
-        && data.invoiceNo is string
-        && data.invoiceNo.size() >= 10
-        && data.invoiceNo.size() <= 32
-        && data.invoiceNo.matches('^INV-[0-9]{6}-[A-Z0-9]{4}$')
+        && (!('invoiceNo' in data) || (data.invoiceNo is string && data.invoiceNo.size() <= 64))
+        && (!('parcelId' in data) || (data.parcelId is string && data.parcelId.size() <= 64))
         && isBoundedString(data.customerName, 2, 80)
         && isValidPhone(data.phone)
         && isBoundedString(data.city, 2, 60)
@@ -258,11 +256,10 @@ service cloud.firestore {
           && isValidInvoice(incoming(), uid)
           && incoming().ownerId == existing().ownerId
           && incoming().createdAt == existing().createdAt
-          && incoming().invoiceNo == existing().invoiceNo
           && incoming().updatedAt == request.time
           && incoming().revision == existing().revision + 1
           && incoming().diff(existing()).affectedKeys().hasOnly([
-            'customerName', 'phone', 'city', 'district', 'thana', 'fullAddress', 'amountToPay', 'updatedAt', 'revision'
+            'invoiceNo', 'parcelId', 'customerName', 'phone', 'city', 'district', 'thana', 'fullAddress', 'amountToPay', 'updatedAt', 'revision'
           ]);
 
         allow delete: if false;

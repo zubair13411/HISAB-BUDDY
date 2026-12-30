@@ -1,8 +1,26 @@
+# Dependencies & build output
 node_modules/
 build/
 dist/
 coverage/
-.DS_Store
-*.log
-.env*
+dist/stats.html
+
+# Environment files & local secrets (never commit!)
+.env
+.env.*
 !.env.example
+firebase-applet-config.json
+*.pem
+*.key
+*.p12
+*.pfx
+*service-account*.json
+*serviceAccount*.json
+*credentials*.json
+
+# Internal workspace & OS files
+.aistudio/
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*

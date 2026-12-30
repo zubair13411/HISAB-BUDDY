@@ -2,19 +2,23 @@ import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import {
   BadgeDollarSign,
   BookOpen,
+  ChevronUp,
   Compass,
   FileText,
   LayoutDashboard,
+  LogIn,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
   RotateCcw,
   ShoppingBag,
   TrendingUp,
+  UserCircle2,
   UserCog,
+  UserPlus,
 } from 'lucide-react';
-import React, { useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import { useData } from '../../data/DataProvider';
 import { navRegistry } from '../../features/navRegistry';
@@ -27,6 +31,8 @@ import { SyncBadge } from './SyncBadge';
 interface SidebarProps {
   onOpenAccount: () => void;
   onLogout: () => void;
+  collapsed: boolean;
+  onToggleCollapse: () => void;
 }
 
 function FeatureIcon({ name }: { name: FeatureIconName }) {
@@ -51,25 +57,75 @@ function FeatureIcon({ name }: { name: FeatureIconName }) {
   }
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ onOpenAccount, onLogout }) => {
+export const Sidebar: React.FC<SidebarProps> = ({
+  onOpenAccount,
+  onLogout,
+  collapsed,
+  onToggleCollapse,
+}) => {
   const { t } = useT();
   const { business, user } = useAuth();
   const { syncState } = useData();
   const location = useLocation();
+  const navigate = useNavigate();
   const shouldReduceMotion = useReducedMotion();
 
   const [mobileExpanded, setMobileExpanded] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const desktopFooterRef = useRef<HTMLDivElement>(null);
+  const mobileRailFooterRef = useRef<HTMLDivElement>(null);
+  const mobileDrawerFooterRef = useRef<HTMLDivElement>(null);
 
+  const isSignedIn = Boolean(user);
   const businessName = business?.businessName || t('app.wordmark');
   const ownerName = business?.ownerName || user?.displayName || '';
 
-  const isRouteActive = (path: string) =>
-    location.pathname === path || location.pathname.startsWith(`${path}/`);
+  const isRouteActive = (id: string, path: string) => {
+    if (id === 'dashboard') {
+      return location.pathname === '/' || location.pathname === '/dashboard';
+    }
+    return location.pathname === path || location.pathname.startsWith(`${path}/`);
+  };
+
+  // Close account toggle popover on Escape or outside click
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAccountMenuOpen(false);
+    };
+
+    const onPointerDown = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (
+        desktopFooterRef.current?.contains(target) ||
+        mobileRailFooterRef.current?.contains(target) ||
+        mobileDrawerFooterRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setAccountMenuOpen(false);
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+    };
+  }, [accountMenuOpen]);
+
+  // Close popover when navigating
+  useEffect(() => {
+    setAccountMenuOpen(false);
+  }, [location.pathname]);
 
   const renderLinks = (showLabels: boolean, layoutSuffix: string, onNavigate?: () => void) => (
     <nav aria-label={t('nav.mainNav')} className="flex-1 overflow-y-auto py-3 px-2 space-y-1">
       {navRegistry.map((item) => {
-        const active = isRouteActive(item.path);
+        const active = isRouteActive(item.id, item.path);
         const label = t(item.labelKey);
         return (
           <NavLink
@@ -92,18 +148,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenAccount, onLogout }) => 
                 transition={
                   shouldReduceMotion
                     ? { duration: 0.01 }
-                    : { type: 'spring', stiffness: 220, damping: 28, mass: 0.9 }
+                    : { type: 'spring', stiffness: 260, damping: 28, mass: 0.85 }
                 }
                 className="absolute inset-0 rounded-[12px] bg-french-beige"
               />
             )}
 
-            <span className="relative z-10 inline-flex items-center justify-center">
+            <span className="relative z-10 inline-flex items-center justify-center transition-transform duration-150 group-hover:scale-105">
               <FeatureIcon name={item.icon} />
             </span>
 
             {showLabels && (
-              <span className="relative z-10 truncate transition-transform duration-150 group-hover:translate-x-[3px]">
+              <span className="relative z-10 truncate whitespace-nowrap transition-transform duration-150 group-hover:translate-x-[3px]">
                 <span className="relative inline-block">
                   {label}
                   {!active && (
@@ -121,75 +177,236 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenAccount, onLogout }) => 
     </nav>
   );
 
-  const renderFooter = (showLabels: boolean, onAction?: () => void) => (
-    <div className="border-t border-rodeo-dust/25 p-3 space-y-2 shrink-0 pb-[max(12px,env(safe-area-inset-bottom))]">
-      {showLabels ? (
-        <div className="px-1.5 space-y-1">
-          <div className="font-bold text-text-on-black truncate">{businessName}</div>
-          {ownerName && <div className="text-muted-on-black truncate">{ownerName}</div>}
-          <div className="pt-1">
-            <SyncBadge state={syncState} onBlack />
+  const renderAccountPopover = (placement: 'above' | 'side', onAction?: () => void) => (
+    <AnimatePresence>
+      {accountMenuOpen && (
+        <m.div
+          role="menu"
+          aria-label={t('nav.accountMenu')}
+          initial={
+            shouldReduceMotion
+              ? { opacity: 0 }
+              : placement === 'side'
+                ? { opacity: 0, x: -8, scale: 0.97 }
+                : { opacity: 0, y: 8, scale: 0.97 }
+          }
+          animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+          exit={
+            shouldReduceMotion
+              ? { opacity: 0 }
+              : placement === 'side'
+                ? { opacity: 0, x: -6, scale: 0.97 }
+                : { opacity: 0, y: 6, scale: 0.97 }
+          }
+          transition={{ duration: shouldReduceMotion ? 0.01 : 0.16, ease: [0.16, 1, 0.3, 1] }}
+          className={`z-50 rounded-[14px] bg-card border border-line-strong shadow-card p-2 space-y-1 text-text ${
+            placement === 'side'
+              ? 'fixed bottom-4 left-[76px] w-60'
+              : 'absolute bottom-full left-2 right-2 mb-2'
+          }`}
+        >
+          <div className="px-2.5 py-2 border-b border-line space-y-0.5">
+            {isSignedIn ? (
+              <>
+                <div className="font-bold text-text truncate">{businessName}</div>
+                {ownerName && <div className="text-text-muted truncate">{ownerName}</div>}
+                <div className="pt-1">
+                  <SyncBadge state={syncState} />
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="font-bold text-text">{t('nav.exploreMode')}</div>
+                <div className="text-text-muted">{t('nav.notSignedIn')}</div>
+              </>
+            )}
           </div>
-        </div>
-      ) : (
-        <div className="flex justify-center py-1">
-          <SyncBadge state={syncState} compact onBlack />
-        </div>
+
+          {isSignedIn ? (
+            <div className="pt-1 space-y-1">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setAccountMenuOpen(false);
+                  onAction?.();
+                  onOpenAccount();
+                }}
+                className="w-full min-h-[42px] px-2.5 rounded-[10px] flex items-center gap-2.5 text-text hover:bg-soft transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <UserCog className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                <span>{t('nav.accountDetails')}</span>
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setAccountMenuOpen(false);
+                  onAction?.();
+                  onLogout();
+                }}
+                className="w-full min-h-[42px] px-2.5 rounded-[10px] flex items-center gap-2.5 text-error hover:bg-soft transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                <span>{t('nav.logout')}</span>
+              </button>
+            </div>
+          ) : (
+            <div className="pt-1 space-y-1">
+              <button
+                type="button"
+                role="menuitem"
+                onMouseEnter={() => prefetchRoute('/signup')}
+                onClick={() => {
+                  setAccountMenuOpen(false);
+                  onAction?.();
+                  navigate('/signup');
+                }}
+                className="w-full min-h-[42px] px-2.5 rounded-[10px] flex items-center gap-2.5 bg-black text-text-on-black font-bold hover:bg-french-beige hover:text-black transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <UserPlus className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                <span>{t('nav.signUp')}</span>
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                onMouseEnter={() => prefetchRoute('/login')}
+                onClick={() => {
+                  setAccountMenuOpen(false);
+                  onAction?.();
+                  navigate('/login');
+                }}
+                className="w-full min-h-[42px] px-2.5 rounded-[10px] flex items-center gap-2.5 text-text hover:bg-soft transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <LogIn className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                <span>{t('nav.logIn')}</span>
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setAccountMenuOpen(false);
+                  onAction?.();
+                  navigate('/');
+                }}
+                className="w-full min-h-[42px] px-2.5 rounded-[10px] flex items-center gap-2.5 text-text-muted hover:text-text hover:bg-soft transition-colors cursor-pointer whitespace-nowrap border-t border-line mt-1 pt-2"
+              >
+                <LogOut className="w-4 h-4 shrink-0" strokeWidth={1.5} />
+                <span>{t('demo.exitBtn')}</span>
+              </button>
+            </div>
+          )}
+        </m.div>
       )}
+    </AnimatePresence>
+  );
 
-      <div className="space-y-1 pt-1">
-        <InstallButton
-          variant="sidebar"
-          showLabels={showLabels}
-          onActionComplete={onAction}
-        />
+  const renderFooter = (
+    showLabels: boolean,
+    placement: 'above' | 'side',
+    footerRef: React.RefObject<HTMLDivElement | null>,
+    onAction?: () => void,
+    allowPopover = true,
+  ) => (
+    <div
+      ref={footerRef}
+      className="relative border-t border-rodeo-dust/25 p-2.5 space-y-2 shrink-0 pb-[max(12px,env(safe-area-inset-bottom))]"
+    >
+      {allowPopover && renderAccountPopover(placement, onAction)}
 
-        <button
-          type="button"
-          onClick={() => {
-            onAction?.();
-            onOpenAccount();
-          }}
-          title={showLabels ? undefined : t('nav.accountDetails')}
-          aria-label={t('nav.accountDetails')}
-          className={`w-full min-h-[44px] flex items-center ${
-            showLabels ? 'gap-3 px-3' : 'justify-center'
-          } rounded-[12px] text-rodeo-dust hover:bg-rodeo-dust/15 transition-colors cursor-pointer`}
-        >
-          <UserCog className="w-5 h-5 shrink-0" strokeWidth={1.5} />
-          {showLabels && <span className="truncate">{t('nav.accountDetails')}</span>}
-        </button>
+      <InstallButton
+        variant="sidebar"
+        showLabels={showLabels}
+        onActionComplete={onAction}
+      />
 
-        <button
-          type="button"
-          onClick={() => {
-            onAction?.();
-            onLogout();
-          }}
-          title={showLabels ? undefined : t('nav.logout')}
-          aria-label={t('nav.logout')}
-          className={`w-full min-h-[44px] flex items-center ${
-            showLabels ? 'gap-3 px-3' : 'justify-center'
-          } rounded-[12px] text-rodeo-dust hover:bg-rodeo-dust/15 transition-colors cursor-pointer`}
-        >
-          <LogOut className="w-5 h-5 shrink-0" strokeWidth={1.5} />
-          {showLabels && <span className="truncate">{t('nav.logout')}</span>}
-        </button>
-      </div>
+      {/* Left-side Account Toggle Button */}
+      <button
+        type="button"
+        onClick={() => setAccountMenuOpen((prev) => !prev)}
+        aria-haspopup="menu"
+        aria-expanded={accountMenuOpen}
+        aria-label={t('nav.accountMenu')}
+        title={showLabels ? undefined : t('nav.accountMenu')}
+        className={`group w-full min-h-[48px] flex items-center ${
+          showLabels ? 'justify-between gap-2.5 px-3' : 'justify-center px-0'
+        } rounded-[12px] border transition-colors duration-150 cursor-pointer ${
+          accountMenuOpen
+            ? 'bg-french-beige border-french-beige text-black'
+            : 'bg-rodeo-dust/10 border-rodeo-dust/25 text-text-on-black hover:bg-rodeo-dust/20 hover:border-french-beige/70'
+        }`}
+      >
+        <span className="flex items-center gap-2.5 min-w-0">
+          <UserCircle2 className="w-5 h-5 shrink-0" strokeWidth={1.5} />
+          {showLabels && (
+            <span className="text-left min-w-0 leading-tight">
+              <span className="block font-bold truncate whitespace-nowrap">
+                {isSignedIn ? businessName : t('nav.accountMenu')}
+              </span>
+              <span
+                className={`block truncate whitespace-nowrap ${
+                  accountMenuOpen ? 'text-black/80' : 'text-muted-on-black'
+                }`}
+              >
+                {isSignedIn ? ownerName || t('nav.accountDetails') : t('nav.signUp')}
+              </span>
+            </span>
+          )}
+        </span>
+
+        {showLabels && (
+          <ChevronUp
+            className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
+              accountMenuOpen ? 'rotate-180' : ''
+            }`}
+            strokeWidth={1.75}
+          />
+        )}
+      </button>
     </div>
   );
 
   return (
     <>
-      {/* Desktop persistent sidebar */}
-      <aside className="no-print hidden md:flex fixed top-0 left-0 bottom-0 z-40 w-[248px] bg-black border-r border-rodeo-dust/25 flex-col">
-        <div className="h-[calc(58px+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] px-5 flex items-center border-b border-rodeo-dust/25 shrink-0">
-          <span className="font-bold tracking-[0.16em] text-text-on-black truncate">
-            {t('app.wordmark')}
-          </span>
+      {/* Desktop persistent collapsible sidebar */}
+      <aside
+        className={`no-print hidden md:flex fixed top-0 left-0 bottom-0 z-40 bg-black border-r border-rodeo-dust/25 flex-col transition-[width] duration-200 ${
+          collapsed ? 'w-[72px]' : 'w-[248px]'
+        }`}
+      >
+        <div
+          className={`h-[calc(58px+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] border-b border-rodeo-dust/25 shrink-0 flex items-center ${
+            collapsed ? 'justify-center px-2' : 'justify-between px-4'
+          }`}
+        >
+          {!collapsed && (
+            <NavLink
+              to="/"
+              className="font-bold tracking-[0.16em] text-text-on-black truncate whitespace-nowrap hover:text-french-beige transition-colors"
+            >
+              {t('app.wordmark')}
+            </NavLink>
+          )}
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={collapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')}
+            title={collapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')}
+            className="min-w-[40px] min-h-[40px] inline-flex items-center justify-center rounded-[10px] text-rodeo-dust hover:bg-rodeo-dust/15 hover:text-french-beige transition-colors cursor-pointer shrink-0"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="w-5 h-5" strokeWidth={1.5} />
+            ) : (
+              <PanelLeftClose className="w-5 h-5" strokeWidth={1.5} />
+            )}
+          </button>
         </div>
-        {renderLinks(true, 'desktop')}
-        {renderFooter(true)}
+
+        {renderLinks(!collapsed, 'desktop')}
+        {renderFooter(!collapsed, collapsed ? 'side' : 'above', desktopFooterRef)}
       </aside>
 
       {/* Mobile always-visible 64px compact icon rail */}
@@ -197,7 +414,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenAccount, onLogout }) => 
         <div className="h-[calc(58px+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] flex items-center justify-center border-b border-rodeo-dust/25 shrink-0">
           <button
             type="button"
-            onClick={() => setMobileExpanded(true)}
+            onClick={() => {
+              setAccountMenuOpen(false);
+              setMobileExpanded(true);
+            }}
             aria-label={t('nav.toggleMenu')}
             aria-expanded={mobileExpanded}
             className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-[12px] text-rodeo-dust hover:bg-rodeo-dust/15 transition-colors cursor-pointer"
@@ -206,7 +426,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenAccount, onLogout }) => 
           </button>
         </div>
         {renderLinks(false, 'mobile-rail')}
-        {renderFooter(false)}
+        {renderFooter(false, 'side', mobileRailFooterRef, undefined, !mobileExpanded)}
       </aside>
 
       {/* Mobile expanded overlay drawer */}
@@ -235,9 +455,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenAccount, onLogout }) => 
               className="relative z-10 w-[264px] max-w-[82vw] h-full bg-black border-r border-rodeo-dust/25 flex flex-col shadow-card"
             >
               <div className="h-[calc(58px+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] px-4 flex items-center justify-between border-b border-rodeo-dust/25 shrink-0">
-                <span className="font-bold tracking-[0.16em] text-text-on-black truncate">
+                <NavLink
+                  to="/"
+                  onClick={() => setMobileExpanded(false)}
+                  className="font-bold tracking-[0.16em] text-text-on-black truncate whitespace-nowrap"
+                >
                   {t('app.wordmark')}
-                </span>
+                </NavLink>
                 <button
                   type="button"
                   onClick={() => setMobileExpanded(false)}
@@ -248,7 +472,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenAccount, onLogout }) => 
                 </button>
               </div>
               {renderLinks(true, 'mobile-drawer', () => setMobileExpanded(false))}
-              {renderFooter(true, () => setMobileExpanded(false))}
+              {renderFooter(
+                true,
+                'above',
+                mobileDrawerFooterRef,
+                () => setMobileExpanded(false),
+                mobileExpanded,
+              )}
             </m.aside>
           </div>
         )}

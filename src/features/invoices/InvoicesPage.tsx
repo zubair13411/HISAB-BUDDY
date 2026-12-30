@@ -1,6 +1,7 @@
 import { Download, Eye, History, Pencil, Plus, Printer } from 'lucide-react';
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../auth/AuthProvider';
+import { useGuestGate } from '../../auth/GuestGate';
 import { Receipt, type ReceiptData } from '../../components/Receipt';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -83,6 +84,7 @@ function readDraft(): InvoiceFormState {
 export const InvoicesPage: React.FC = () => {
   const { lang, t } = useT();
   const { user, business } = useAuth();
+  const { isGuest, ensureSignedIn } = useGuestGate();
   const { invoices, loading, addInvoice, updateInvoice } = useData();
   const { showToast } = useToast();
 
@@ -213,10 +215,14 @@ export const InvoicesPage: React.FC = () => {
     });
   };
 
-  const ensureSaved = async (): Promise<InvoiceRecord | null> => {
+  const ensureSaved = async (showNoChangesToast = false): Promise<InvoiceRecord | null> => {
     const parsed = invoiceSchema.safeParse(form);
     if (!parsed.success) {
       setErrors(extractFieldErrors(parsed.error));
+      return null;
+    }
+
+    if (!ensureSignedIn()) {
       return null;
     }
 
@@ -234,6 +240,8 @@ export const InvoicesPage: React.FC = () => {
           setActiveInvoice(updatedRecord);
           setInitialSnapshot(form);
           showToast('invoices.updatedToast', 'success');
+        } else if (showNoChangesToast) {
+          showToast('validation.noChanges', 'error');
         }
         return updatedRecord;
       }
@@ -259,7 +267,7 @@ export const InvoicesPage: React.FC = () => {
   const handleSaveOnly = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving || exporting) return;
-    await ensureSaved();
+    await ensureSaved(true);
   };
 
   const triggerPrintNode = (inv: InvoiceRecord) => {
@@ -273,6 +281,26 @@ export const InvoicesPage: React.FC = () => {
 
   const handleFormPrint = async () => {
     if (saving || exporting) return;
+    if (isGuest) {
+      const previewTarget: InvoiceRecord = {
+        id: 'preview-draft',
+        ownerId: 'preview-demo',
+        invoiceNo: form.invoiceNo.trim(),
+        parcelId: form.parcelId.trim(),
+        customerName: form.customerName.trim(),
+        phone: form.phone.trim(),
+        city: form.city.trim(),
+        district: form.district.trim(),
+        thana: form.thana.trim(),
+        fullAddress: form.fullAddress.trim(),
+        amountToPay: parseLocalizedMoney(form.amountToPay) ?? 0,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        revision: 1,
+      };
+      triggerPrintNode(previewTarget);
+      return;
+    }
     let target = activeInvoice;
     if (!target || isDirty) {
       target = await ensureSaved();
@@ -301,6 +329,13 @@ export const InvoicesPage: React.FC = () => {
 
   const handleFormDownload = async () => {
     if (saving || exporting) return;
+    if (isGuest) {
+      await runDownloadOnNode(
+        formReceiptExportRef.current,
+        form.invoiceNo.trim() || form.parcelId.trim() || form.customerName.trim() || 'preview',
+      );
+      return;
+    }
     let target = activeInvoice;
     if (!target || isDirty) {
       target = await ensureSaved();

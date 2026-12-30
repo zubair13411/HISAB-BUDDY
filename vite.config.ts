@@ -91,7 +91,7 @@ export default defineConfig(({ command, mode }) => {
         cleanupOutdatedCaches: true,
       },
       devOptions: {
-        enabled: true,
+        enabled: false,
         type: 'module',
       },
     }),
@@ -164,6 +164,11 @@ export default defineConfig(({ command, mode }) => {
                 name: 'charts',
                 test: /node_modules[\\/](recharts|d3-|victory-vendor)[\\/]/,
                 priority: 20,
+              },
+              {
+                name: 'three',
+                test: /node_modules[\\/]three[\\/]/,
+                priority: 15,
               },
             ],
           },

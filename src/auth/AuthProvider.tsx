@@ -99,7 +99,7 @@ function clearPendingProfile() {
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { lang, setLang } = useT();
+  const { lang } = useT();
   const [user, setUser] = useState<User | null>(null);
   const [business, setBusiness] = useState<BusinessProfile | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -250,11 +250,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               updatedAt: toDate(data.updatedAt),
             };
             setBusiness(profile);
-
-            if (adoptedLangUidRef.current !== uid) {
-              adoptedLangUidRef.current = uid;
-              setLang(prefLang);
-            }
+            adoptedLangUidRef.current = uid;
           },
           (error) => {
             handleFirestoreError(error, OperationType.GET, path);
@@ -267,7 +263,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       active = false;
       unsubscribe?.();
     };
-  }, [user, ensureBusinessProfile, setLang]);
+  }, [user, ensureBusinessProfile]);
 
   const signUp = useCallback(
     async (input: {

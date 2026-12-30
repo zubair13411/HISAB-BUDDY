@@ -1,12 +1,15 @@
 import React, { Suspense, useEffect } from 'react';
-import { Link, Route, Routes } from 'react-router-dom';
+import { Route, Routes, useNavigate } from 'react-router-dom';
 import { useAuth } from './auth/AuthProvider';
-import { ProtectedRoute, PublicOnlyRoute } from './auth/ProtectedRoute';
+import { PublicOnlyRoute } from './auth/ProtectedRoute';
 import { LanguageToggle } from './components/layout/LanguageToggle';
 import { Button } from './components/ui/Button';
 import { navRegistry } from './features/navRegistry';
 import { useT } from './i18n/LanguageProvider';
 
+const LazyLandingPage = React.lazy(() =>
+  import('./features/landing/LandingPage').then((m) => ({ default: m.LandingPage })),
+);
 const LazyLogin = React.lazy(() =>
   import('./auth/Login').then((m) => ({ default: m.Login })),
 );
@@ -66,9 +69,18 @@ const PublicFallback: React.FC = () => (
   </div>
 );
 
+const ShellRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <Suspense fallback={<PublicFallback />}>
+    <LazyShell>
+      <Suspense fallback={<RouteFallback />}>{children}</Suspense>
+    </LazyShell>
+  </Suspense>
+);
+
 const NotFoundPage: React.FC = () => {
   const { lang, t } = useT();
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     document.title = `${t('notFound.title')} · ${t('app.wordmark')}`;
@@ -82,11 +94,12 @@ const NotFoundPage: React.FC = () => {
         <h1 className="font-bold text-text">{t('notFound.title')}</h1>
         <p className="text-text-muted">{t('notFound.body')}</p>
         <div className="pt-2">
-          <Link to={user ? '/dashboard' : '/login'}>
-            <Button variant="primary">
-              {user ? t('notFound.goHome') : t('notFound.goLogin')}
-            </Button>
-          </Link>
+          <Button
+            variant="primary"
+            onClick={() => navigate(user ? '/dashboard' : '/')}
+          >
+            {user ? t('notFound.goHome') : t('overview.navOverview')}
+          </Button>
         </div>
       </div>
     </div>
@@ -101,11 +114,12 @@ export const AppRoutes: React.FC = () => {
         element={
           <PublicOnlyRoute>
             <Suspense fallback={<PublicFallback />}>
-              <LazyLogin />
+              <LazyLandingPage />
             </Suspense>
           </PublicOnlyRoute>
         }
       />
+
       <Route
         path="/login"
         element={
@@ -145,15 +159,9 @@ export const AppRoutes: React.FC = () => {
             key={feature.id}
             path={feature.path}
             element={
-              <ProtectedRoute>
-                <Suspense fallback={<PublicFallback />}>
-                  <LazyShell>
-                    <Suspense fallback={<RouteFallback />}>
-                      <Comp />
-                    </Suspense>
-                  </LazyShell>
-                </Suspense>
-              </ProtectedRoute>
+              <ShellRoute>
+                <Comp />
+              </ShellRoute>
             }
           />
         );
@@ -162,15 +170,9 @@ export const AppRoutes: React.FC = () => {
       <Route
         path="/sales/:platform"
         element={
-          <ProtectedRoute>
-            <Suspense fallback={<PublicFallback />}>
-              <LazyShell>
-                <Suspense fallback={<RouteFallback />}>
-                  <LazySalesPage />
-                </Suspense>
-              </LazyShell>
-            </Suspense>
-          </ProtectedRoute>
+          <ShellRoute>
+            <LazySalesPage />
+          </ShellRoute>
         }
       />
 

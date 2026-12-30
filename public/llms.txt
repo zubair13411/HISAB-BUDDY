@@ -1,0 +1,26 @@
+# HISAB BUDDY
+
+> A calm, bilingual (English + Bangla) business ledger and invoicing web app for online sellers in Bangladesh.
+
+## Overview
+HISAB BUDDY helps online sellers on TikTok, Facebook, Instagram, WhatsApp, and websites keep accurate daily records of sales, custom parcel invoices, customer returns, total revenue, and real net profit. It defaults to English on load with a top-right Bangla / English toggle available on every screen.
+
+## Key Features
+- **Sales Ledger**: Record orders by platform (TikTok, Facebook, Website, Instagram, WhatsApp) with automatic profit totals and full edit history.
+- **Custom Invoices & Parcel Receipts**: Optional custom Invoice Number and Parcel ID supporting any characters, live thermal-style receipt preview, print view, and PNG image download.
+- **Returns Tracking**: Log returned orders with optional linking to original sales so net revenue and net profit adjust automatically.
+- **Totals & Analytics**: Daily, weekly, monthly, and yearly breakdowns with interactive charts and top customer/product rankings.
+- **Interactive Demo**: Explore every page and feature immediately before creating an account.
+- **Private & Permanent Records**: Each business owner only accesses their own isolated data; records can be edited with full version history rather than silently deleted.
+- **Offline-Ready PWA**: Installable directly from mobile or desktop browsers.
+
+## Public Pages
+- `/` — Overview, features, benefits, how it works, interactive 3D accounting desk, and Demo launcher
+- `/purpose` — Mission, audience, and privacy promise
+- `/signup` — Create a free business account
+- `/login` — Sign in to an existing business ledger
+- `/forgot-password` — Reset account password
+
+## Languages
+- English (`en`, default)
+- Bangla (`bn`, instant toggle from top-right corner)

@@ -1,6 +1,5 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { ensureBengaliLoaded, readInitialLanguage } from './i18n/LanguageProvider';
 import { startWebVitalsLogger } from './lib/perf';
 import { initPwaInstallListeners } from './pwa/installStore';
 import App from './App.tsx';
@@ -24,14 +23,10 @@ function mountApp() {
     splash.classList.add('hisab-splash-hide');
     window.setTimeout(() => {
       splash.remove();
-    }, 220);
+    }, 180);
   });
 
   startWebVitalsLogger();
 }
 
-if (readInitialLanguage() === 'bn') {
-  void ensureBengaliLoaded().finally(mountApp);
-} else {
-  mountApp();
-}
+mountApp();

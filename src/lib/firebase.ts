@@ -6,7 +6,23 @@ import {
   type Auth,
 } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore';
-import appletConfig from '../../firebase-applet-config.json';
+
+interface AppletFirebaseConfig {
+  apiKey?: string;
+  authDomain?: string;
+  projectId?: string;
+  storageBucket?: string;
+  messagingSenderId?: string;
+  appId?: string;
+  firestoreDatabaseId?: string;
+}
+
+const localConfigModules = import.meta.glob<AppletFirebaseConfig>(
+  '../../firebase-applet-config.json',
+  { eager: true, import: 'default' },
+);
+const appletConfig: AppletFirebaseConfig =
+  Object.values(localConfigModules)[0] ?? {};
 
 export enum OperationType {
   CREATE = 'create',
@@ -59,12 +75,12 @@ function readEnvConfig() {
 
   return {
     config: {
-      apiKey: appletConfig.apiKey,
-      authDomain: appletConfig.authDomain,
-      projectId: appletConfig.projectId,
-      storageBucket: appletConfig.storageBucket,
-      messagingSenderId: appletConfig.messagingSenderId,
-      appId: appletConfig.appId,
+      apiKey: appletConfig.apiKey ?? '',
+      authDomain: appletConfig.authDomain ?? '',
+      projectId: appletConfig.projectId ?? '',
+      storageBucket: appletConfig.storageBucket ?? '',
+      messagingSenderId: appletConfig.messagingSenderId ?? '',
+      appId: appletConfig.appId ?? '',
     },
     databaseId: appletConfig.firestoreDatabaseId || undefined,
   };
@@ -92,8 +108,12 @@ let dbPromise: Promise<Firestore> | null = null;
 export function getDb(): Promise<Firestore> {
   if (!dbPromise) {
     dbPromise = import('firebase/firestore').then(
-      ({ initializeFirestore, persistentLocalCache, persistentMultipleTabManager }) =>
-        initializeFirestore(
+      ({
+        initializeFirestore,
+        persistentLocalCache,
+        persistentMultipleTabManager,
+      }) => {
+        const db = initializeFirestore(
           app,
           {
             localCache: persistentLocalCache({
@@ -102,7 +122,9 @@ export function getDb(): Promise<Firestore> {
             experimentalAutoDetectLongPolling: true,
           },
           databaseId,
-        ),
+        );
+        return db;
+      },
     );
   }
   return dbPromise;
@@ -130,6 +152,8 @@ export function handleFirestoreError(
     operationType,
     path,
   };
-  console.error('Firestore Error:', JSON.stringify(errInfo));
+  if (import.meta.env.DEV) {
+    console.error('Firestore Error:', JSON.stringify(errInfo));
+  }
   throw new Error(JSON.stringify(errInfo));
 }
