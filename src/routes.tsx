@@ -5,17 +5,10 @@ import { ProtectedRoute, PublicOnlyRoute } from './auth/ProtectedRoute';
 import { LanguageToggle } from './components/layout/LanguageToggle';
 import { Button } from './components/ui/Button';
 import { navRegistry } from './features/navRegistry';
+import { PublicExperience } from './features/public/PublicExperience';
 import { useT } from './i18n/LanguageProvider';
 
-const LazyPublicExperience = React.lazy(() =>
-  import('./features/public/PublicExperience').then((m) => ({ default: m.PublicExperience })),
-);
-
-const PublicExperienceRoute: React.FC = () => (
-  <Suspense fallback={<PublicFallback />}>
-    <LazyPublicExperience />
-  </Suspense>
-);
+const PublicExperienceRoute: React.FC = () => <PublicExperience />;
 
 const LazyLogin = React.lazy(() =>
   import('./auth/Login').then((m) => ({ default: m.Login })),
