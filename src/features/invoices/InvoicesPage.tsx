@@ -249,7 +249,7 @@ export const InvoicesPage: React.FC = () => {
       showToast('invoices.savedToast', 'success');
       return created;
     } catch {
-      showToast('auth.err.unknown', 'error');
+      showToast('app.databaseSaveError', 'error');
       return null;
     } finally {
       setSaving(false);

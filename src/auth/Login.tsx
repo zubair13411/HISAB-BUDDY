@@ -12,6 +12,7 @@ import { formatCount } from '../i18n/format';
 import { useT } from '../i18n/LanguageProvider';
 import { scheduleIdlePrefetch } from '../lib/perf';
 import { useRegisterUnsaved } from '../lib/unsavedRegistry';
+import { isFirebaseConfigured } from '../lib/firebase';
 import { validateLoginForm } from '../lib/authValidators';
 import { IOS_STANDALONE_TIP_SEEN_KEY, useInstall } from '../pwa/useInstall';
 import { useAuth } from './AuthProvider';
@@ -162,6 +163,12 @@ export const Login: React.FC = () => {
             </div>
           )}
 
+          {!isFirebaseConfigured && (
+            <div role="alert" className="mb-5 rounded-[12px] border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
+              {t('auth.firebaseSetupMissing')}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <Field
               id="login-email"
@@ -239,7 +246,7 @@ export const Login: React.FC = () => {
                 variant="primary"
                 fullWidth
                 loading={submitting}
-                disabled={cooldownLeft > 0}
+                disabled={!isFirebaseConfigured || cooldownLeft > 0}
               >
                 {submitting ? t('app.saving') : t('auth.loginTitle')}
               </Button>

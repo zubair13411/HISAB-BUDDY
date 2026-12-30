@@ -20,7 +20,15 @@ import React, {
 } from 'react';
 import { COLLECTION_BUSINESSES } from '../constants';
 import { useT } from '../i18n/LanguageProvider';
-import { auth, getDb, handleFirestoreError, OperationType } from '../lib/firebase';
+import {
+  auth,
+  authPersistenceReady,
+  assertFirebaseConfigured,
+  getDb,
+  handleFirestoreError,
+  isFirebaseConfigured,
+  OperationType,
+} from '../lib/firebase';
 import { editWithHistory } from '../lib/history';
 import type { BusinessProfile, Language } from '../types';
 
@@ -202,6 +210,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   useEffect(() => {
+    if (!isFirebaseConfigured) {
+      setUser(null);
+      setBusiness(null);
+      setEmailVerified(false);
+      setAuthReady(true);
+      return;
+    }
+
     const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setEmailVerified(Boolean(nextUser?.emailVerified));
@@ -257,11 +273,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             }
           },
           (error) => {
-            handleFirestoreError(error, OperationType.GET, path);
+            console.error('Business profile listener failed:', { path, error });
           },
         );
       },
-    );
+    ).catch((error: unknown) => {
+      if (active) {
+        console.error('Unable to initialise business profile listener:', { path, error });
+      }
+    });
 
     return () => {
       active = false;
@@ -276,6 +296,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       email: string;
       password: string;
     }) => {
+      assertFirebaseConfigured();
+      await authPersistenceReady;
       const { businessName, ownerName, email, password } = input;
       signingUpActiveRef.current = true;
       try {
@@ -313,6 +335,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const login = useCallback(async (email: string, password: string) => {
+    assertFirebaseConfigured();
+    await authPersistenceReady;
     await signInWithEmailAndPassword(auth, email.trim(), password);
   }, []);
 
@@ -342,6 +366,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const sendResetEmail = useCallback(
     async (email: string) => {
+      assertFirebaseConfigured();
+      await authPersistenceReady;
       auth.languageCode = lang;
       await sendPasswordResetEmail(auth, email.trim());
     },
@@ -349,6 +375,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const resendVerificationEmail = useCallback(async () => {
+    assertFirebaseConfigured();
+    await authPersistenceReady;
     if (!auth.currentUser) return;
     auth.languageCode = lang;
     await sendEmailVerification(auth.currentUser);

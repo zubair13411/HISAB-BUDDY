@@ -66,6 +66,11 @@ export const bn: TranslationDictionary = {
   // Auth pages
   'auth.loginTitle': 'লগইন',
   'auth.loginSubtitle': 'যেকোনো ফোন বা কম্পিউটার থেকে আপনার ব্যবসার খাতা খুলুন।',
+  'auth.firebaseSetupMissing': 'এই deployment-এ Firebase configuration নেই, তাই অ্যাকাউন্টে প্রবেশ ও ক্লাউডে তথ্য সংরক্ষণ বন্ধ আছে। Netlify-তে প্রয়োজনীয় VITE_FIREBASE_* settings যোগ করে আবার deploy করুন।',
+  'app.dataConnectionTitle': 'ডেটাবেস সংযোগে সমস্যা',
+  'app.dataConnectionError': 'HISAB BUDDY ডেটাবেসে সংযোগ করতে পারেনি। Netlify-এর Firebase web configuration এবং Firestore database পরীক্ষা করে আবার চেষ্টা করুন।',
+  'app.dataPermissionError': 'Firestore এই অনুরোধ অনুমোদন করেনি। Firebase project-এ সর্বশেষ firestore.rules deploy করে আবার চেষ্টা করুন।',
+  'app.databaseSaveError': 'ডেটাবেস এই save নিশ্চিত করেনি। এই entry থেকে বের হওয়ার আগে ইন্টারনেট সংযোগ ও Firestore rules পরীক্ষা করুন।',
   'auth.signupTitle': 'অ্যাকাউন্ট খুলুন',
   'auth.signupSubtitle': 'আপনার ব্যবসার জন্য আলাদা ও ব্যক্তিগত একটি অ্যাকাউন্ট তৈরি করুন।',
   'auth.forgotTitle': 'পাসওয়ার্ড রিসেট করুন',

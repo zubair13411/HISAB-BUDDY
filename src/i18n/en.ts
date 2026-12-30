@@ -64,6 +64,11 @@ export const en = {
   // Auth pages
   'auth.loginTitle': 'Log in',
   'auth.loginSubtitle': 'Open your business ledger from any phone or computer.',
+  'auth.firebaseSetupMissing': 'Account access and cloud saving are unavailable because Firebase is not configured for this deployment. Add the required VITE_FIREBASE_* settings in Netlify, then redeploy.',
+  'app.dataConnectionTitle': 'Database connection problem',
+  'app.dataConnectionError': 'HISAB BUDDY could not connect to the database. Check the Firebase web configuration in Netlify and the Firestore database, then try again.',
+  'app.dataPermissionError': 'Firestore rejected the request. Deploy the latest firestore.rules file to the Firebase project and try again.',
+  'app.databaseSaveError': 'The database did not confirm this save. Check your connection and Firestore rules before leaving this entry.',
   'auth.signupTitle': 'Sign up',
   'auth.signupSubtitle': 'Create a private account for your business.',
   'auth.forgotTitle': 'Reset your password',
