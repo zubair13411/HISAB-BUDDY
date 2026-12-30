@@ -79,7 +79,7 @@ Built by Md Zubair Hossain
 Built with
 React, TypeScript, Tailwind CSS, Framer Motion, Recharts, Zod and Firebase (Authentication and Cloud Firestore).
 
-HISAB BUDDY website link : https://hisabbuddy.netlify.app/
+HISAB BUDDY website link : https://hisabbuddy.netlify.app
 
 Manage your business with HISAB BUDDY 
 Make your daily business work easy and focused 
