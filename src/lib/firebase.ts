@@ -6,7 +6,6 @@ import {
   type Auth,
 } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore';
-import appletConfig from '../../firebase-applet-config.json';
 
 export enum OperationType {
   CREATE = 'create',
@@ -57,16 +56,18 @@ function readEnvConfig() {
     };
   }
 
+  // The repository intentionally does not contain a generated Firebase config file.
+  // Production and local deployments supply their public Firebase web-app settings via VITE_* variables.
   return {
     config: {
-      apiKey: appletConfig.apiKey,
-      authDomain: appletConfig.authDomain,
-      projectId: appletConfig.projectId,
-      storageBucket: appletConfig.storageBucket,
-      messagingSenderId: appletConfig.messagingSenderId,
-      appId: appletConfig.appId,
+      apiKey: apiKey ?? '',
+      authDomain: authDomain ?? '',
+      projectId: projectId ?? '',
+      storageBucket: storageBucket ?? '',
+      messagingSenderId: messagingSenderId ?? '',
+      appId: appId ?? '',
     },
-    databaseId: appletConfig.firestoreDatabaseId || undefined,
+    databaseId: databaseId || undefined,
   };
 }
 
