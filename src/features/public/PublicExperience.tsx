@@ -13,7 +13,6 @@ import {
   LogIn,
   LogOut,
   Menu,
-  Package,
   RotateCcw,
   ShieldCheck,
   ShoppingCart,
@@ -25,7 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import { LanguageToggle } from '../../components/layout/LanguageToggle';
@@ -308,8 +307,7 @@ const SampleBadge: React.FC<{ label: string }> = ({ label }) => (
 
 const OverviewPage: React.FC<{
   c: (typeof words)['en'] | (typeof words)['bn'];
-  lang: 'en' | 'bn';
-}> = ({ c, lang }) => (
+}> = ({ c }) => (
   <div className="space-y-14 sm:space-y-20">
     <section className="relative overflow-hidden rounded-[28px] bg-[#17130f] px-6 py-9 text-[#faf5ec] shadow-[0_24px_70px_rgba(32,22,13,0.16)] sm:px-10 sm:py-12 lg:px-14 lg:py-14">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-80">
@@ -398,6 +396,48 @@ const OverviewPage: React.FC<{
       </div>
     </section>
 
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="max-w-2xl space-y-2">
+          <div className="text-xs font-bold tracking-[0.17em] text-[#927653]">DASHBOARD / SAMPLE VIEW</div>
+          <h2 className="text-2xl font-bold tracking-[-0.035em] text-[#1d1812] sm:text-3xl">{c.dashboardTitle}</h2>
+          <p className="text-sm leading-6 text-[#73695d]">{c.chartHelper}</p>
+        </div>
+        <SampleBadge label={c.sample} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard icon={Wallet} label={c.revenueLabel} value="৳ 1,48,500" caption={c.revenueCaption} index={0} />
+        <MetricCard icon={TrendingUp} label={c.profitLabel} value="৳ 42,800" caption={c.profitCaption} index={1} />
+        <MetricCard icon={ShoppingCart} label={c.salesLabel} value="186" caption={c.sampleNote} index={2} />
+        <MetricCard icon={RotateCcw} label={c.returnsLabel} value="12" caption={c.sampleNote} index={3} />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[1.25fr_0.75fr]">
+        <div className="rounded-2xl border border-[#e4d9cb] bg-[#fffdf9] p-5 shadow-[0_12px_35px_rgba(39,27,15,0.045)] sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-bold text-[#211a13]">{c.chartTitle}</h3><span className="text-[10px] font-semibold tracking-[0.12em] text-[#9a8b78]">{c.sample}</span></div>
+          <svg viewBox="0 0 620 210" role="img" aria-label={c.chartTitle} className="mt-5 h-44 w-full">
+            {[24, 68, 112, 156, 200].map((y) => <line key={y} x1="12" x2="608" y1={y} y2={y} stroke="#eee6dc" strokeWidth="1" />)}
+            <path d="M14 164 C54 157 68 139 108 145 S167 111 205 121 S260 79 304 94 S361 70 402 80 S466 44 505 60 S568 30 606 35" fill="none" stroke="#33271a" strokeWidth="3.5" strokeLinecap="round" />
+            <path d="M14 188 C58 180 74 183 108 170 S164 159 205 158 S262 133 304 143 S359 122 402 129 S464 101 505 108 S567 86 606 91" fill="none" stroke="#bd9568" strokeWidth="3" strokeLinecap="round" strokeDasharray="7 7" />
+          </svg>
+          <div className="mt-2 flex flex-wrap gap-5 text-xs text-[#847766]"><span className="inline-flex items-center gap-2"><i className="h-0.5 w-5 bg-[#33271a]" />{c.revenueLabel}</span><span className="inline-flex items-center gap-2"><i className="h-0.5 w-5 border-t-2 border-dashed border-[#bd9568]" />{c.profitLabel}</span></div>
+        </div>
+        <div className="rounded-2xl border border-[#e4d9cb] bg-[#fffdf9] p-5 shadow-[0_12px_35px_rgba(39,27,15,0.045)] sm:p-6">
+          <h3 className="font-bold text-[#211a13]">{c.channelTitle}</h3>
+          <div className="mt-5 space-y-5">{channels.map((item) => <div key={item.name}><div className="flex items-center justify-between gap-3 text-xs"><span className="font-semibold text-[#5a4c3b]">{item.name}</span><span className="font-bold text-[#30261b]">{item.amount}</span></div><div className="mt-2 h-2 overflow-hidden rounded-full bg-[#eee6dc]"><div className="h-full rounded-full bg-[#96734e]" style={{ width: item.share + '%' }} /></div></div>)}</div>
+        </div>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="overflow-hidden rounded-2xl border border-[#e4d9cb] bg-[#fffdf9] shadow-[0_12px_35px_rgba(39,27,15,0.045)]">
+          <div className="flex items-center justify-between gap-3 border-b border-[#eee6dc] px-5 py-4"><h3 className="font-bold text-[#211a13]">{c.recentTitle}</h3><SampleBadge label={c.sample} /></div>
+          {demoSales.map((row) => <div key={row.date + row.customer} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f2ece4] px-5 py-3 last:border-0"><div><div className="text-sm font-semibold text-[#30261b]">{row.product}</div><div className="mt-0.5 text-xs text-[#8b7c69]">{row.customer} · {row.platform}</div></div><div className="text-right"><div className="text-sm font-bold text-[#30261b]">{row.amount}</div><div className="text-[10px] text-[#8b7c69]">{row.date}</div></div></div>)}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="rounded-2xl border border-[#e4d9cb] bg-[#f0e7da] p-5"><div className="text-xs font-bold tracking-[0.12em] text-[#8b704e]">CUSTOMER INSIGHT</div><h3 className="mt-3 font-bold text-[#211a13]">{c.customerTitle}</h3><div className="mt-5 space-y-3 text-sm"><div className="flex justify-between gap-2"><span>Samira A.</span><strong>৳ 12,400</strong></div><div className="flex justify-between gap-2"><span>Rahim U.</span><strong>৳ 9,850</strong></div><div className="flex justify-between gap-2"><span>Nadia R.</span><strong>৳ 7,200</strong></div></div></div>
+          <div className="rounded-2xl border border-[#e4d9cb] bg-[#fffdf9] p-5"><div className="text-xs font-bold tracking-[0.12em] text-[#8b704e]">PRODUCT INSIGHT</div><h3 className="mt-3 font-bold text-[#211a13]">{c.productTitle}</h3><div className="mt-5 space-y-3 text-sm"><div className="flex justify-between gap-2"><span>Cotton kurti</span><strong>42</strong></div><div className="flex justify-between gap-2"><span>Classic panjabi</span><strong>31</strong></div><div className="flex justify-between gap-2"><span>Linen shirt</span><strong>24</strong></div></div></div>
+        </div>
+      </div>
+    </section>
+
     <section className="space-y-7">
       <div className="max-w-2xl space-y-2">
         <div className="text-xs font-bold tracking-[0.18em] text-[#927653]">{c.sectionLabel}</div>
@@ -473,7 +513,6 @@ const OverviewPage: React.FC<{
 const FeaturePreview: React.FC<{
   section: Exclude<SectionKey, 'dashboard'>;
   c: (typeof words)['en'] | (typeof words)['bn'];
-  lang: 'en' | 'bn';
 }> = ({ section, c }) => {
   if (section === 'sales') {
     return (
@@ -594,7 +633,6 @@ export const PublicExperience: React.FC = () => {
   const activeSection: SectionKey = navigation.some((item) => item.id === requestedSection)
     ? (requestedSection as SectionKey)
     : 'dashboard';
-  const activeNav = useMemo(() => navigation.find((item) => item.id === activeSection) ?? navigation[0], [activeSection]);
 
   useEffect(() => {
     const title = activeSection === 'dashboard' ? c.overview : c[activeSection];
@@ -682,7 +720,7 @@ export const PublicExperience: React.FC = () => {
 
       <main className="mx-auto max-w-[1320px] px-4 pb-20 pt-7 sm:px-6 sm:pt-10 lg:px-10">
         {activeSection === 'dashboard' ? (
-          <OverviewPage c={c} lang={lang} />
+          <OverviewPage c={c} />
         ) : (
           <div className="space-y-9">
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -702,7 +740,7 @@ export const PublicExperience: React.FC = () => {
                 <p className="mt-4 text-sm leading-7 text-[#d1c4b2]">{pageDescription}</p>
                 <div className="mt-7 flex items-center gap-2 text-xs text-[#d9be98]"><ShieldCheck size={15} /> {c.noAccountText}</div>
               </div>
-              <FeaturePreview section={activeSection} c={c} lang={lang} />
+              <FeaturePreview section={activeSection} c={c} />
             </section>
           </div>
         )}
