@@ -74,14 +74,28 @@ function readEnvConfig() {
 const { config: firebaseConfig, databaseId } = readEnvConfig();
 
 export const isFirebaseConfigured = Boolean(
-  firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId,
+  firebaseConfig.apiKey &&
+    firebaseConfig.authDomain &&
+    firebaseConfig.projectId &&
+    firebaseConfig.appId,
 );
+
+export function assertFirebaseConfigured(): void {
+  if (!isFirebaseConfigured) {
+    throw new Error(
+      'Firebase is not configured. Add VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID and VITE_FIREBASE_APP_ID to the hosting environment, then rebuild and redeploy.',
+    );
+  }
+}
 
 export const app: FirebaseApp = initializeApp(firebaseConfig);
 
 export const auth: Auth = getAuth(app);
-setPersistence(auth, browserLocalPersistence).catch(() => {
-  // Persistence falls back automatically in private browsing modes
+export const authPersistenceReady: Promise<void> = setPersistence(
+  auth,
+  browserLocalPersistence,
+).catch(() => {
+  // Persistence falls back automatically in private browsing modes.
 });
 
 let dbPromise: Promise<Firestore> | null = null;
@@ -90,21 +104,28 @@ let dbPromise: Promise<Firestore> | null = null;
  * Lazy-loads the Firestore SDK only after authentication is ready or a database
  * operation is needed, keeping /login strictly on React + Router + Firebase Auth.
  */
-export function getDb(): Promise<Firestore> {
+export async function getDb(): Promise<Firestore> {
+  assertFirebaseConfigured();
   if (!dbPromise) {
-    dbPromise = import('firebase/firestore').then(
-      ({ initializeFirestore, persistentLocalCache, persistentMultipleTabManager }) =>
-        initializeFirestore(
-          app,
-          {
-            localCache: persistentLocalCache({
-              tabManager: persistentMultipleTabManager(),
-            }),
-            experimentalAutoDetectLongPolling: true,
-          },
-          databaseId,
-        ),
-    );
+    dbPromise = import('firebase/firestore')
+      .then(
+        ({ initializeFirestore, persistentLocalCache, persistentMultipleTabManager }) =>
+          initializeFirestore(
+            app,
+            {
+              localCache: persistentLocalCache({
+                tabManager: persistentMultipleTabManager(),
+              }),
+              experimentalAutoDetectLongPolling: true,
+            },
+            databaseId,
+          ),
+      )
+      .catch((error: unknown) => {
+        // Allow a later retry after a transient initialisation failure.
+        dbPromise = null;
+        throw error;
+      });
   }
   return dbPromise;
 }
