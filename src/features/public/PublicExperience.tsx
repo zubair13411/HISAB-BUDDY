@@ -24,7 +24,7 @@ import {
   X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import { LanguageToggle } from '../../components/layout/LanguageToggle';
@@ -627,6 +627,8 @@ export const PublicExperience: React.FC = () => {
   const shouldReduceMotion = useReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountMessage, setAccountMessage] = useState('');
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const menuCloseRef = useRef<HTMLButtonElement>(null);
   const c = formatCopy(lang);
 
   const requestedSection = sectionParam || 'dashboard';
@@ -644,8 +646,25 @@ export const PublicExperience: React.FC = () => {
 
   useEffect(() => {
     if (!menuOpen) return;
+    menuCloseRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false);
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const dialog = document.getElementById('hisab-public-navigation');
+      const focusable = dialog?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])');
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener('keydown', onKeyDown);
     const oldOverflow = document.body.style.overflow;
@@ -653,6 +672,7 @@ export const PublicExperience: React.FC = () => {
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = oldOverflow;
+      menuToggleRef.current?.focus();
     };
   }, [menuOpen]);
 
@@ -671,6 +691,7 @@ export const PublicExperience: React.FC = () => {
     }
   };
 
+  const activeSectionLabel = activeSection === 'dashboard' ? c.overview : c[activeSection];
   const pageTitle = activeSection === 'dashboard' ? c.dashboardTitle : c[activeSection];
   const pageDescription = activeSection === 'dashboard'
     ? c.dashboardIntro
@@ -690,6 +711,7 @@ export const PublicExperience: React.FC = () => {
 
       <button
         type="button"
+        ref={menuToggleRef}
         onClick={() => setMenuOpen(true)}
         aria-label={c.menu}
         aria-expanded={menuOpen}
@@ -735,7 +757,7 @@ export const PublicExperience: React.FC = () => {
 
             <section className="grid gap-6 xl:grid-cols-[0.72fr_1.28fr]">
               <div className="rounded-[24px] bg-[#211a13] p-6 text-[#fff8ee] sm:p-8">
-                <div className="text-xs font-bold tracking-[0.16em] text-[#c5a57b]">HISAB BUDDY / {c[activeSection].toUpperCase()}</div>
+                <div className="text-xs font-bold tracking-[0.16em] text-[#c5a57b]">HISAB BUDDY / {activeSectionLabel.toUpperCase()}</div>
                 <h2 className="mt-5 text-2xl font-bold leading-tight tracking-tight">{activeSection === 'sales' ? c.sampleSalesHeading : activeSection === 'invoices' ? c.sampleInvoicesHeading : activeSection === 'returns' ? c.sampleReturnsHeading : activeSection === 'revenue' ? c.sampleRevenueHeading : activeSection === 'profit' ? c.sampleProfitHeading : c.samplePurposeHeading}</h2>
                 <p className="mt-4 text-sm leading-7 text-[#d1c4b2]">{pageDescription}</p>
                 <div className="mt-7 flex items-center gap-2 text-xs text-[#d9be98]"><ShieldCheck size={15} /> {c.noAccountText}</div>
@@ -791,7 +813,7 @@ export const PublicExperience: React.FC = () => {
             >
               <div className="flex items-center justify-between border-b border-white/10 px-5 py-5">
                 <div><div className="text-sm font-black tracking-[0.18em]">HISAB BUDDY</div><div className="mt-1 text-[10px] tracking-[0.13em] text-[#b8a58e]">{c.menu}</div></div>
-                <button type="button" onClick={() => setMenuOpen(false)} aria-label={c.close} className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#e8d9c5] transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e5c9a3]"><X size={19} /></button>
+                <button ref={menuCloseRef} type="button" onClick={() => setMenuOpen(false)} aria-label={c.close} className="inline-flex h-10 w-10 items-center justify-center rounded-full text-[#e8d9c5] transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e5c9a3]"><X size={19} /></button>
               </div>
 
               <div className="px-5 pb-2 pt-5 text-[10px] font-bold tracking-[0.18em] text-[#b69a75]">{c.sectionLabel}</div>
