@@ -10,6 +10,7 @@ import { Input } from '../components/ui/Input';
 import type { TranslationKey } from '../i18n/en';
 import { useT } from '../i18n/LanguageProvider';
 import { useRegisterUnsaved } from '../lib/unsavedRegistry';
+import { isFirebaseConfigured } from '../lib/firebase';
 import { getPasswordStrength, validateSignUpForm } from '../lib/authValidators';
 import { useAuth } from './AuthProvider';
 import { mapAuthErrorToKey } from './authErrors';
@@ -169,6 +170,12 @@ export const SignUp: React.FC = () => {
             <p className="text-text-muted mt-1">{t('auth.signupSubtitle')}</p>
           </div>
 
+          {!isFirebaseConfigured && (
+            <div role="alert" className="mb-5 rounded-[12px] border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
+              {t('auth.firebaseSetupMissing')}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <Field
               id="signup-business"
@@ -306,7 +313,7 @@ export const SignUp: React.FC = () => {
             )}
 
             <div className="pt-2">
-              <Button type="submit" variant="primary" fullWidth loading={submitting}>
+              <Button type="submit" variant="primary" fullWidth loading={submitting} disabled={!isFirebaseConfigured}>
                 {submitting ? t('app.saving') : t('auth.signupTitle')}
               </Button>
             </div>
