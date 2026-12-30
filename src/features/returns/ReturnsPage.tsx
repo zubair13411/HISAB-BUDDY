@@ -346,7 +346,7 @@ export const ReturnsPage: React.FC = () => {
         setModalOpen(false);
       }
     } catch {
-      showToast('auth.err.unknown', 'error');
+      showToast('app.databaseSaveError', 'error');
     } finally {
       setSaving(false);
     }
