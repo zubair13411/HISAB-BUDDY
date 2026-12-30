@@ -182,7 +182,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           (err) => {
             setError(err.message);
             setSalesLoaded(true);
-            handleFirestoreError(err, OperationType.LIST, salesPath);
+            console.error('Sales listener failed:', err);
           },
         );
 
@@ -219,7 +219,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           (err) => {
             setError(err.message);
             setInvoicesLoaded(true);
-            handleFirestoreError(err, OperationType.LIST, invoicesPath);
+            console.error('Invoice listener failed:', err);
           },
         );
 
@@ -254,11 +254,18 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           (err) => {
             setError(err.message);
             setReturnsLoaded(true);
-            handleFirestoreError(err, OperationType.LIST, returnsPath);
+            console.error('Returns listener failed:', err);
           },
         );
       },
-    );
+    ).catch((err: unknown) => {
+      if (!active) return;
+      setError(err instanceof Error ? err.message : String(err));
+      setSalesLoaded(true);
+      setInvoicesLoaded(true);
+      setReturnsLoaded(true);
+      console.error('Unable to initialise Firestore data listeners:', err);
+    });
 
     return () => {
       active = false;
