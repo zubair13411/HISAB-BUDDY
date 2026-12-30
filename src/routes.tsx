@@ -7,6 +7,16 @@ import { Button } from './components/ui/Button';
 import { navRegistry } from './features/navRegistry';
 import { useT } from './i18n/LanguageProvider';
 
+const LazyPublicExperience = React.lazy(() =>
+  import('./features/public/PublicExperience').then((m) => ({ default: m.PublicExperience })),
+);
+
+const PublicExperienceRoute: React.FC = () => (
+  <Suspense fallback={<PublicFallback />}>
+    <LazyPublicExperience />
+  </Suspense>
+);
+
 const LazyLogin = React.lazy(() =>
   import('./auth/Login').then((m) => ({ default: m.Login })),
 );
@@ -96,16 +106,9 @@ const NotFoundPage: React.FC = () => {
 export const AppRoutes: React.FC = () => {
   return (
     <Routes>
-      <Route
-        path="/"
-        element={
-          <PublicOnlyRoute>
-            <Suspense fallback={<PublicFallback />}>
-              <LazyLogin />
-            </Suspense>
-          </PublicOnlyRoute>
-        }
-      />
+      <Route path="/" element={<PublicExperienceRoute />} />
+      <Route path="/overview" element={<PublicExperienceRoute />} />
+      <Route path="/explore/:section" element={<PublicExperienceRoute />} />
       <Route
         path="/login"
         element={

@@ -1,0 +1,31 @@
+name: Validate HISAB BUDDY
+
+on:
+  push:
+    branches:
+      - main
+      - ux/public-explorer
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+      - name: Install dependencies from the Bun manifest
+        run: bun install
+      - name: Type-check
+        run: bun run lint
+      - name: Run unit tests
+        run: bun run test
+      - name: Build production bundle
+        run: bun run build
