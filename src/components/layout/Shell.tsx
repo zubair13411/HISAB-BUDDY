@@ -202,7 +202,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
             </div>
           )}
 
-          {/* Dismissible email verification banner */>
+          {/* Dismissible email verification banner */}
           {user && !emailVerified && !bannerDismissed && (
             <div
               role="status"
