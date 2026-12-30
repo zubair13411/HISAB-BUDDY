@@ -5,11 +5,10 @@ dist/
 coverage/
 dist/stats.html
 
-# Environment files & local secrets (never commit!)
+# Environment files & private secrets (never commit!)
 .env
 .env.*
 !.env.example
-firebase-applet-config.json
 *.pem
 *.key
 *.p12

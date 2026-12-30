@@ -202,6 +202,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   useEffect(() => {
+    if (!auth) {
+      setAuthReady(true);
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setEmailVerified(Boolean(nextUser?.emailVerified));
@@ -272,6 +276,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       email: string;
       password: string;
     }) => {
+      if (!auth) {
+        throw Object.assign(new Error('Firebase Auth unavailable'), {
+          code: 'auth/operation-not-allowed',
+        });
+      }
       const { businessName, ownerName, email, password } = input;
       signingUpActiveRef.current = true;
       try {
@@ -309,6 +318,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const login = useCallback(async (email: string, password: string) => {
+    if (!auth) {
+      throw Object.assign(new Error('Firebase Auth unavailable'), {
+        code: 'auth/operation-not-allowed',
+      });
+    }
     await signInWithEmailAndPassword(auth, email.trim(), password);
   }, []);
 
@@ -332,12 +346,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return 'unsynced';
       }
     }
+    if (!auth) {
+      return 'signed_out';
+    }
     await signOut(auth);
     return 'signed_out';
   }, []);
 
   const sendResetEmail = useCallback(
     async (email: string) => {
+      if (!auth) {
+        throw Object.assign(new Error('Firebase Auth unavailable'), {
+          code: 'auth/operation-not-allowed',
+        });
+      }
       auth.languageCode = lang;
       await sendPasswordResetEmail(auth, email.trim());
     },
@@ -345,13 +367,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 
   const resendVerificationEmail = useCallback(async () => {
-    if (!auth.currentUser) return;
+    if (!auth?.currentUser) return;
     auth.languageCode = lang;
     await sendEmailVerification(auth.currentUser);
   }, [lang]);
 
   const refreshVerificationState = useCallback(async () => {
-    if (!auth.currentUser) return;
+    if (!auth?.currentUser) return;
     await reload(auth.currentUser);
     setEmailVerified(Boolean(auth.currentUser.emailVerified));
   }, []);
@@ -373,7 +395,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ownerName: input.ownerName.trim(),
         },
       });
-      if (changed && auth.currentUser && input.ownerName.trim() !== auth.currentUser.displayName) {
+      if (changed && auth?.currentUser && input.ownerName.trim() !== auth.currentUser.displayName) {
         await updateProfile(auth.currentUser, { displayName: input.ownerName.trim() }).catch(() => {
           // Non-critical auth display name sync
         });

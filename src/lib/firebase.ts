@@ -92,12 +92,24 @@ export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId,
 );
 
-export const app: FirebaseApp = initializeApp(firebaseConfig);
+let initializedApp: FirebaseApp | null = null;
+let initializedAuth: Auth | null = null;
 
-export const auth: Auth = getAuth(app);
-setPersistence(auth, browserLocalPersistence).catch(() => {
-  // Persistence falls back automatically in private browsing modes
-});
+if (isFirebaseConfigured) {
+  try {
+    initializedApp = initializeApp(firebaseConfig);
+    initializedAuth = getAuth(initializedApp);
+    setPersistence(initializedAuth, browserLocalPersistence).catch(() => {
+      // Persistence falls back automatically in private browsing modes
+    });
+  } catch {
+    initializedApp = null;
+    initializedAuth = null;
+  }
+}
+
+export const app: FirebaseApp | null = initializedApp;
+export const auth: Auth | null = initializedAuth;
 
 let dbPromise: Promise<Firestore> | null = null;
 
@@ -106,6 +118,10 @@ let dbPromise: Promise<Firestore> | null = null;
  * operation is needed, keeping /login strictly on React + Router + Firebase Auth.
  */
 export function getDb(): Promise<Firestore> {
+  if (!app) {
+    return Promise.reject(new Error('Firebase is not configured.'));
+  }
+  const activeApp = app;
   if (!dbPromise) {
     dbPromise = import('firebase/firestore').then(
       ({
@@ -114,7 +130,7 @@ export function getDb(): Promise<Firestore> {
         persistentMultipleTabManager,
       }) => {
         const db = initializeFirestore(
-          app,
+          activeApp,
           {
             localCache: persistentLocalCache({
               tabManager: persistentMultipleTabManager(),
@@ -138,13 +154,13 @@ export function handleFirestoreError(
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: auth.currentUser?.uid ?? null,
-      email: auth.currentUser?.email ?? null,
-      emailVerified: auth.currentUser?.emailVerified ?? null,
-      isAnonymous: auth.currentUser?.isAnonymous ?? null,
-      tenantId: auth.currentUser?.tenantId ?? null,
+      userId: auth?.currentUser?.uid ?? null,
+      email: auth?.currentUser?.email ?? null,
+      emailVerified: auth?.currentUser?.emailVerified ?? null,
+      isAnonymous: auth?.currentUser?.isAnonymous ?? null,
+      tenantId: auth?.currentUser?.tenantId ?? null,
       providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
+        auth?.currentUser?.providerData?.map((provider) => ({
           providerId: provider.providerId,
           email: provider.email,
         })) ?? [],
