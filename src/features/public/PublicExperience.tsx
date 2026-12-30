@@ -326,13 +326,13 @@ const OverviewPage: React.FC<{
           </h1>
           <p className="max-w-lg text-base leading-7 text-[#cfc2b2] sm:text-[17px]">{c.heroDescription}</p>
           <div className="flex flex-wrap gap-3 pt-1">
-            <Link
-              to="/explore/sales"
+            <a
+              href="#dashboard-preview"
               className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#e5c9a3] px-5 py-3 text-sm font-bold text-[#21170e] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#f0d9b8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e5c9a3]"
             >
               {c.explore}
               <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" />
-            </Link>
+            </a>
             <Link
               to="/signup"
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/25 px-5 py-3 text-sm font-semibold text-[#fffaf2] transition-colors hover:border-[#e5c9a3] hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e5c9a3]"
@@ -396,7 +396,7 @@ const OverviewPage: React.FC<{
       </div>
     </section>
 
-    <section className="space-y-5">
+    <section id="dashboard-preview" className="scroll-mt-24 space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="max-w-2xl space-y-2">
           <div className="text-xs font-bold tracking-[0.17em] text-[#927653]">DASHBOARD / SAMPLE VIEW</div>
@@ -408,8 +408,8 @@ const OverviewPage: React.FC<{
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard icon={Wallet} label={c.revenueLabel} value="৳ 1,48,500" caption={c.revenueCaption} index={0} />
         <MetricCard icon={TrendingUp} label={c.profitLabel} value="৳ 42,800" caption={c.profitCaption} index={1} />
-        <MetricCard icon={ShoppingCart} label={c.salesLabel} value="186" caption={c.sampleNote} index={2} />
-        <MetricCard icon={RotateCcw} label={c.returnsLabel} value="12" caption={c.sampleNote} index={3} />
+        <MetricCard icon={ShoppingCart} label={c.salesLabel} value="186" caption={c.sample} index={2} />
+        <MetricCard icon={RotateCcw} label={c.returnsLabel} value="12" caption={c.sample} index={3} />
       </div>
       <div className="grid gap-4 lg:grid-cols-[1.25fr_0.75fr]">
         <div className="rounded-2xl border border-[#e4d9cb] bg-[#fffdf9] p-5 shadow-[0_12px_35px_rgba(39,27,15,0.045)] sm:p-6">
