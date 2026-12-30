@@ -34,7 +34,7 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
     refreshVerificationState,
     updateAccountDetails,
   } = useAuth();
-  const { isOnline } = useData();
+  const { isOnline, error: dataError } = useData();
   const { showToast } = useToast();
   const location = useLocation();
   const shouldReduceMotion = useReducedMotion();
@@ -191,7 +191,18 @@ export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => 
             </div>
           )}
 
-          {/* Dismissible email verification banner */}
+          {dataError && (
+            <div role="alert" className="no-print rounded-[12px] border border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
+              <p className="text-sm font-bold">{t('app.dataConnectionTitle')}</p>
+              <p className="mt-1 text-sm leading-6">
+                {dataError.toLowerCase().includes('permission-denied')
+                  ? t('app.dataPermissionError')
+                  : t('app.dataConnectionError')}
+              </p>
+            </div>
+          )}
+
+          {/* Dismissible email verification banner */>
           {user && !emailVerified && !bannerDismissed && (
             <div
               role="status"
